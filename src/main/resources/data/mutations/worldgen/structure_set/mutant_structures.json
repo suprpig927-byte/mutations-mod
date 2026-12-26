@@ -1,0 +1,9 @@
+{
+  "placement": {"type": "minecraft:random_spread", "salt": 71830215, "separation": 10, "spacing": 18},
+  "structures": [
+    {"structure": "mutations:gene_lab", "weight": 10},
+    {"structure": "mutations:meteor_crater", "weight": 4},
+    {"structure": "mutations:mutant_haven", "weight": 4},
+    {"structure": "mutations:containment_prison", "weight": 3}
+  ]
+}

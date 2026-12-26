@@ -59,6 +59,21 @@ public final class MutationCommand {
                         .then(Commands.argument("turn", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3)).executes(ctx -> place(ctx.getSource(), "prison", null,
                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "turn"), "The Containment Prison rises."))))
 
+                // Debug: where our structure in this chunk was placed, and which way it's turned.
+                .then(Commands.literal("origin").executes(ctx -> {
+                    var src = ctx.getSource();
+                    var cp = net.minecraft.world.level.ChunkPos.containing(net.minecraft.core.BlockPos.containing(src.getPosition()));
+                    for (var start : src.getLevel().structureManager().startsForStructure(cp.x(), cp.z(), st -> true)) {
+                        for (var piece : start.getPieces()) {
+                            if (!(piece instanceof com.mutationsmod.mutations.world.ModStructures.Piece mine)) continue;
+                            src.sendSuccess(() -> Component.literal(mine.describe()), false);
+                            return 1;
+                        }
+                    }
+                    src.sendFailure(Component.literal("None of our structures here."));
+                    return 0;
+                }))
+
                 // Debug: dump a box of blocks to the server log (used for automated previews).
                 .then(Commands.literal("dump").then(Commands.argument("from", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                         .then(Commands.argument("to", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos()).executes(ctx -> {

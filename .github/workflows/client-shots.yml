@@ -29,8 +29,8 @@ jobs:
         run: |
           chmod +x gradlew
           mkdir -p run runclient shots && echo "eula=true" > run/eula.txt
-          printf "level-seed=mutations\nspawn-protection=0\nonline-mode=false\nwhite-list=false\nenforce-whitelist=false\nenable-rcon=true\nrcon.password=test\nrcon.port=25575\npause-when-empty-seconds=0\nview-distance=8\ngamemode=creative\n" > run/server.properties
-          printf "onboardAccessibility:false\ntutorialStep:none\nrenderDistance:8\nguiScale:2\nsoundCategory_master:0.0\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nmaxFps:20\ngamma:0.8\nnarrator:0\n" > runclient/options.txt
+          printf "level-seed=mutations\nspawn-protection=0\nonline-mode=false\nwhite-list=false\nenforce-whitelist=false\nenable-rcon=true\nrcon.password=test\nrcon.port=25575\npause-when-empty-seconds=0\nview-distance=12\ngamemode=creative\n" > run/server.properties
+          printf "onboardAccessibility:false\ntutorialStep:none\nrenderDistance:12\nguiScale:2\nsoundCategory_master:0.0\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nmaxFps:20\ngamma:0.8\nnarrator:0\n" > runclient/options.txt
           ./gradlew runServer > server.log 2>&1 &
           for i in $(seq 1 120); do grep -q "Done (" server.log && break; sleep 4; done
           Xvfb :9 -screen 0 1280x720x24 +extension GLX > /dev/null 2>&1 &
@@ -43,7 +43,13 @@ jobs:
           python3 - <<'PY' > rcon.log 2>&1
           import subprocess, time
           from mcrcon import MCRcon
+          import re, math
           sh = lambda *a: subprocess.run(a)
+          base = [0, 0, 0, 0]
+          def world(x, z):
+              t = base[3] & 3
+              x, z = ((x, z), (-z, x), (-x, -z), (z, -x))[t]
+              return base[0] + x + .5, base[2] + z + .5
           with MCRcon("127.0.0.1", "test", port=25575, timeout=60) as m:
               for c in open("shots.txt"):
                   c = c.strip()
@@ -55,6 +61,21 @@ jobs:
                   elif k == "down": sh("xdotool", "keydown", v); time.sleep(.4)
                   elif k == "up": sh("xdotool", "keyup", v); time.sleep(.3)
                   elif k == "click": sh("xdotool", "click", v); time.sleep(.5)
+                  elif k == "base": base = [int(q) for q in v.split()]
+                  elif k == "goto":   # find a naturally generated structure and use its own coordinates from now on
+                      r = m.command("locate structure mutations:" + v); print("LOCATE", v, r, flush=True)
+                      a = re.search(r"\[(-?\d+), ~, (-?\d+)\]", r); X, Z = int(a[1]), int(a[2])
+                      m.command(f"tp Dev {X} 200 {Z}"); time.sleep(12)
+                      r = ""
+                      for dx, dz in ((0, 0), (16, 0), (-16, 0), (0, 16), (0, -16), (28, 0), (0, 28), (-28, 0), (0, -28)):
+                          r = m.command(f"execute positioned {X+dx} 64 {Z+dz} run mutation origin")
+                          if "ORIGIN" in r: break
+                      print("  ", r, flush=True); q = re.search(r"ORIGIN (\S+) (-?\d+) (-?\d+) (-?\d+) (\d)", r); base = [int(q[2]), int(q[3]), int(q[4]), int(q[5])]
+                  elif k == "cam":    # stand at local x y z, look at local x y z
+                      x, y, z, a, b, c2 = [float(q) for q in v.split()]
+                      (X, Z), (A, C) = world(x, z), world(a, c2); Y, B = base[1] + y, base[1] + b
+                      dx, dy, dz = A - X, B - (Y + 1.62), C - Z
+                      m.command(f"tp Dev {X:.2f} {Y:.2f} {Z:.2f} {math.degrees(math.atan2(-dx, dz)):.1f} {-math.degrees(math.atan2(dy, math.hypot(dx, dz))):.1f}"); time.sleep(6)
                   elif k == "shot": time.sleep(1); sh("import", "-window", "root", f"shots/{v}.png")
                   else:
                       print("RCON>", c, "=>", m.command(c), flush=True); time.sleep(.4)

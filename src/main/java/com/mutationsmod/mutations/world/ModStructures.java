@@ -145,6 +145,11 @@ public final class ModStructures {
             this.level = tag.getIntOr("Level", 0) == 1;
         }
 
+        /** For /mutation origin. */
+        public String describe() {
+            return "ORIGIN " + blueprint + " " + origin.getX() + " " + origin.getY() + " " + origin.getZ() + " " + rot + " " + Mutation.values()[theme].name();
+        }
+
         @Override
         protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
             tag.putString("Blueprint", blueprint);
