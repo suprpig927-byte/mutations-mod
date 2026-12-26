@@ -64,7 +64,7 @@ public final class HavenQuests {
         p.setData(ModAttachments.HAVEN, d.finished());
         say(p, q.thanks());
         p.sendSystemMessage(Component.literal("Job done: " + q.title()).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
-        for (ItemStack s : reward(p, d.quest(), d.done() < ALL.size())) p.getInventory().placeItemBackInInventory(s);
+        for (ItemStack s : reward(p, d.quest(), d.done() < ALL.size())) p.getInventory().placeItemBackInInventory(s, net.minecraft.util.Prediction.SERVER_ONLY);
         p.giveExperiencePoints(40);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.8f, 1.2f);
     }

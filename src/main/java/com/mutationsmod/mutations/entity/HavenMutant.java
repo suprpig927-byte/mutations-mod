@@ -171,7 +171,7 @@ public class HavenMutant extends AbstractVillager {
                 if (d.ready("candy", now, 24000)) {
                     p.setData(com.mutationsmod.mutations.ModAttachments.HAVEN, d.used("candy", now));
                     ItemStack candy = new ItemStack(ModContent.CRYSTAL_CANDY.get(), 2);
-                    p.getInventory().placeItemBackInInventory(candy);
+                    p.getInventory().placeItemBackInInventory(candy, net.minecraft.util.Prediction.SERVER_ONLY);
                     say(p, "Here. Don't tell the Cook.");
                 }
                 playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 1.6f);
