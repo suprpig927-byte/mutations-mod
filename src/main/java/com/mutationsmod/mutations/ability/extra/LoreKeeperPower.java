@@ -385,7 +385,7 @@ public class LoreKeeperPower implements ExtraPower {
             if (owner == null || owner.level() != z.level) return;
             for (LivingEntity e : z.level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(1.3, 1.5, 1.3), e -> e.isAlive() && Spells.foe(owner, e))) {
                 spent[0] = true;
-                castOne(owner, ModAttachments.get(owner), page.getKey(), page.getValue(), Spells.Aim.OTHER, e, null, null, null, false);
+                castOne(owner, ModAttachments.get(owner), page.getKey(), page.getValue(), Spells.Aim.OTHER, e, null, null, false);
                 z.level.sendParticles(ParticleTypes.ENCHANTED_HIT, at.x, at.y + 0.3, at.z, 40, 0.6, 0.3, 0.6, 0.2);
                 break;
             }

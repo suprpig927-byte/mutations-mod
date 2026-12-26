@@ -21,7 +21,7 @@ import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Mob;
 
 /** Draws a mob with one of the detailed models. The model can change from moment to moment (Subject Zero's forms). */
-public class MeshMobRenderer<T extends Mob> extends MobRenderer<T, MeshMobRenderer.State, HumanoidModel<HumanoidRenderState>> {
+public class MeshMobRenderer<T extends Mob> extends MobRenderer<T, MeshMobRenderer.State, HumanoidModel<MeshMobRenderer.State>> {
     public static class State extends HumanoidRenderState {
         public String mesh;
     }
@@ -35,13 +35,19 @@ public class MeshMobRenderer<T extends Mob> extends MobRenderer<T, MeshMobRender
     private final String fallback;
 
     public MeshMobRenderer(EntityRendererProvider.Context context, String fallback, Function<T, String> mesh, float shadow, boolean lunges) {
-        super(context, MeshModels.get(context.getResourceManager(), fallback).solid(), shadow);
+        super(context, body(MeshModels.get(context.getResourceManager(), fallback)), shadow);
         this.resources = context.getResourceManager();
         this.mesh = mesh;
         this.lunges = lunges;
         this.fallback = fallback;
-        this.addLayer(new Extras<>(this, resources, fallback));
+        this.addLayer(new Extras(this, resources, fallback));
         this.addLayer(new ItemInHandLayer<>(this));
+    }
+
+    /** The meshes only ever read plain humanoid state, so any mob's state will do. */
+    @SuppressWarnings("unchecked")
+    private static HumanoidModel<State> body(MeshModels.Mesh mesh) {
+        return (HumanoidModel<State>) (HumanoidModel<?>) mesh.solid();
     }
 
     @Override
@@ -59,7 +65,7 @@ public class MeshMobRenderer<T extends Mob> extends MobRenderer<T, MeshMobRender
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        this.model = MeshModels.get(resources, state.mesh == null ? fallback : state.mesh).solid();
+        this.model = body(MeshModels.get(resources, state.mesh == null ? fallback : state.mesh));
         super.submit(state, poseStack, collector, camera);
     }
 
@@ -69,11 +75,11 @@ public class MeshMobRenderer<T extends Mob> extends MobRenderer<T, MeshMobRender
     }
 
     /** Glowing and see-through parts. */
-    private static class Extras<S extends State> extends RenderLayer<State, HumanoidModel<HumanoidRenderState>> {
+    private static class Extras extends RenderLayer<State, HumanoidModel<MeshMobRenderer.State>> {
         private final ResourceManager resources;
         private final String fallback;
 
-        Extras(RenderLayerParent<State, HumanoidModel<HumanoidRenderState>> parent, ResourceManager resources, String fallback) {
+        Extras(RenderLayerParent<State, HumanoidModel<MeshMobRenderer.State>> parent, ResourceManager resources, String fallback) {
             super(parent);
             this.resources = resources;
             this.fallback = fallback;

@@ -571,7 +571,7 @@ public final class Spells {
     /** Ores glow through walls for 15 seconds. */
     private static boolean revealOres(Cast c, ServerLevel w, BlockPos at, int radius) {
         int n = 0;
-        for (BlockPos b : BlockPos.withinManhattan(at, radius, radius, radius)) {
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-radius, -radius, -radius), at.offset(radius, radius, radius))) {
             BlockState s = w.getBlockState(b);
             if (!s.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) continue;
             CompoundTag tag = new CompoundTag();
