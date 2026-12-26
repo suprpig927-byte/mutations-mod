@@ -57,7 +57,7 @@ public final class SelfTest {
 
     private interface Act { void run() throws Exception; }
     private interface Check { String run() throws Exception; }        // null = pass, else what went wrong
-    private record Case(String name, Mutation m, Act act, int wait, Check check) {}
+    private record Case(String name, Mutation m, Act act, int ticks, Check check) {}
 
     private static final List<Case> CASES = new ArrayList<>();
     private static ServerLevel level;
@@ -150,7 +150,7 @@ public final class SelfTest {
     private static void timer(String n, long v) { ModAttachments.set(p, ModAttachments.get(p).withTimer(n, v)); }
     private static String want(boolean ok, String msg) { return ok ? null : msg; }
 
-    private static void add(String name, Mutation m, Act act, int wait, Check check) { CASES.add(new Case(name, m, act, wait, check)); }
+    private static void add(String name, Mutation m, Act act, int ticks, Check check) { CASES.add(new Case(name, m, act, wait, check)); }
 
     // ------------------------------------------------------------------ the checks
 
@@ -230,7 +230,7 @@ public final class SelfTest {
         add("Micro: low ceiling skips big", Mutation.MICRO, () -> { timer("size", 1); level.setBlock(o.above(2), Blocks.STONE.defaultBlockState(), 2); use(ActiveAbility.SIZE_SHIFT); level.setBlock(o.above(2), Blocks.AIR.defaultBlockState(), 2); }, 25,
                 () -> want(MicroPower.size(ModAttachments.get(p)) == 0, "size " + MicroPower.size(ModAttachments.get(p))));
         add("Giant's Grip picks up and throws", Mutation.MICRO, () -> { give(p, Mutation.MICRO, Secondary.GIANTS_GRIP); timer("size", 2); z = mob(EntityTypes.PIG, 0, 2, false);
-            MicroPower.onInteract(new PlayerInteractEvent.EntityInteract(p, InteractionHand.MAIN_HAND, z)); before = z.getVehicle() == p ? 1 : 0; p.setShiftKeyDown(true); }, 3,
+            MicroPower.onInteract(new PlayerInteractEvent.EntityInteract(p, InteractionHand.MAIN_HAND, z, z.position())); before = z.getVehicle() == p ? 1 : 0; p.setShiftKeyDown(true); }, 3,
                 () -> want(before == 1 && z.getVehicle() == null, "held=" + before + " still riding=" + (z.getVehicle() != null)));
         add("Suppression switches size off", Mutation.MICRO, () -> { timer("size", 2); Suppression.apply(p, 60, false); }, 5, () -> want(p.getAttributeValue(Attributes.SCALE) == 1, "scale " + p.getAttributeValue(Attributes.SCALE)));
 
@@ -305,8 +305,8 @@ public final class SelfTest {
                 reset(c.m);
                 c.act.run();
                 acted = true;
-                next = sl.getGameTime() + c.wait;
-                if (c.wait > 0) return;
+                next = sl.getGameTime() + c.ticks;
+                if (c.ticks > 0) return;
             }
             problem = c.check.run();
         } catch (Throwable t) {
