@@ -14,7 +14,7 @@ public final class Looks {
     private Looks() {}
 
     /** Slot number the "hide look" key sends. */
-    public static final int SLOT = 98;
+    public static final int SLOT = 97;
     public static final String HIDDEN = "look_hidden";
 
     public static final Set<Mutation> HAS_LOOK = EnumSet.of(Mutation.COLOSSUS, Mutation.CRYO, Mutation.PYRO, Mutation.STORMCALLER,

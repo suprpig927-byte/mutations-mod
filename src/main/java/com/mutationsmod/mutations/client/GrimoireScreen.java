@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** The Lore Keeper's Grimoire: every spell you've learned, a button each. Clicking one opens that page. */
 public class GrimoireScreen extends Screen {
-    private static final int COLUMNS = 3, ROWS = 8, W = 130, H = 20;
+    private static final int COLUMNS = 3, ROWS = 8, W = 156, H = 20;
     private int sheet;
 
     public GrimoireScreen() {
