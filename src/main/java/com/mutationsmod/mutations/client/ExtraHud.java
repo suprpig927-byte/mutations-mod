@@ -38,6 +38,13 @@ public final class ExtraHud {
         if (d.has(Mutation.LUMINARY)) out.add("Radiance " + meter(d, "radiance") + " / 100");
         if (d.has(Mutation.SOULBINDER)) out.add("Souls " + meter(d, "souls") + " / " + (Catalysts.holding(p, Mutation.SOULBINDER) ? 20 : 10));
         if (d.has(Mutation.TAX_MAN)) out.add("Revenue " + meter(d, "revenue") + " / 100");
+        if (d.has(Mutation.LORE_KEEPER)) {
+            var page = com.mutationsmod.mutations.ability.extra.LoreKeeperPower.open(d);
+            out.add("Ink " + meter(d, "ink") + " / " + com.mutationsmod.mutations.ability.extra.LoreKeeperPower.maxInk(p, d)
+                    + (meter(d, "free_spells") > 0 ? "  (" + meter(d, "free_spells") + " free spells)" : ""));
+            if (page != null) out.add("Open page: " + com.mutationsmod.mutations.ability.extra.LoreKeeperPower.name(p.registryAccess(), page.getKey(), page.getValue()).getString()
+                    + "  (" + com.mutationsmod.mutations.ability.extra.LoreKeeperPower.cost(p.registryAccess(), page.getKey(), page.getValue()) + " Ink)");
+        }
         if (d.has(Mutation.MICRO)) {
             int s = MicroPower.size(d);
             out.add("Size: " + (s == MicroPower.TINY ? "tiny" : s == MicroPower.BIG ? "big" : "normal"));
@@ -56,6 +63,7 @@ public final class ExtraHud {
         if (d.has(Mutation.SWARM) && d.timer("swarm_scattered") > now) out.add("Swarm scattered: " + MutationsClient.formatTime(d.timer("swarm_scattered") - now));
         if (d.has(Mutation.MAGNETAR) && d.timer("maglift") > 0) out.add("Mag Lift: ON");
         if (d.has(Mutation.SOULBINDER) && d.timer("spirit_walk_end") > now) out.add("Spirit Walk: " + MutationsClient.formatTime(d.timer("spirit_walk_end") - now));
+        timed(d, now, out, "endless_library", "The Endless Library");
         timed(d, now, out, "eclipse", "Eclipse");
         timed(d, now, out, "solar_flare", "Solar Flare");
         timed(d, now, out, "foreclosure", "Foreclosure");

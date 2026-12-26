@@ -17,16 +17,13 @@ import net.minecraft.resources.Identifier;
 public class CryoLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     private static final Identifier FROST = tex("frost");
     private static final Identifier FROST_ARMOR = tex("frost_armor");
-    private static final Identifier CRYSTAL = tex("crystal");
 
-    private final CrystalModel crystals;
     private final HumanoidModel<HumanoidRenderState> head, chest, legs, feet;
 
-    public CryoLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, CrystalModel crystals,
+    public CryoLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent,
                      HumanoidModel<HumanoidRenderState> head, HumanoidModel<HumanoidRenderState> chest,
                      HumanoidModel<HumanoidRenderState> legs, HumanoidModel<HumanoidRenderState> feet) {
         super(parent);
-        this.crystals = crystals;
         this.head = head;
         this.chest = chest;
         this.legs = legs;
@@ -46,8 +43,6 @@ public class CryoLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         if (!state.chestEquipment.isEmpty()) frost(collector, chest, state, poseStack, light);
         if (!state.legsEquipment.isEmpty()) frost(collector, legs, state, poseStack, light);
         if (!state.feetEquipment.isEmpty()) frost(collector, feet, state, poseStack, light);
-        collector.submitModel(this.crystals, state, poseStack, RenderTypes.armorCutoutNoCull(CRYSTAL),
-                light, OverlayTexture.NO_OVERLAY, state.outlineColor);
     }
 
     private static void frost(SubmitNodeCollector collector, HumanoidModel<HumanoidRenderState> model, AvatarRenderState state,

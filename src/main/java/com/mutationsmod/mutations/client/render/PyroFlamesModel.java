@@ -85,6 +85,7 @@ public class PyroFlamesModel extends HumanoidModel<HumanoidRenderState> {
         this.hat.visible = false;
         for (int i = 0; i < flames.size(); i++) {
             ModelPart f = flames.get(i);
+            f.visible = false; // the 3D look has its own fire; only the flight jets are drawn from here
             f.yScale = 0.85f + 0.15f * Mth.sin(t * 0.9f + i * 1.7f) + 0.08f * Mth.sin(t * 2.3f + i * 0.6f);
             f.xScale = 1f + 0.05f * Mth.sin(t * 1.3f + i);
         }

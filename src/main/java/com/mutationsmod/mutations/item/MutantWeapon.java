@@ -49,7 +49,8 @@ public class MutantWeapon extends Item {
         SICKLE("Kills with it give 2 souls instead of 1.", false),
         SCALE_HAMMER("Grows with you: quicker but weaker while tiny, crushing while big.", false),
         GAVEL("Hits sometimes knock gold nuggets out of the target. Right-click: 10 Revenue for a slam that stuns mobs around you (5s cooldown).", true),
-        MASTER_KEY("Hits deal 50% more on your Property. Right-click: your next hit evicts the mob (5s cooldown).", true);
+        MASTER_KEY("Hits deal 50% more on your Property. Right-click: your next hit evicts the mob (5s cooldown).", true),
+        SPELLQUILL("Hits give back 5 Ink. Right-click the ground: write your open spell as a rune that goes off when a mob steps on it.", true);
 
         public final String power;
         public final boolean rightClick;

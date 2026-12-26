@@ -86,6 +86,8 @@ public final class ModWeapons {
     public static final DeferredItem<MutantWeapon> GAVEL_OF_COLLECTIONS = melee("gavel_of_collections", Mutation.TAX_MAN, Kind.GAVEL, 4.5f, -3.0f);
     public static final DeferredItem<MutantWeapon> MASTER_KEY = melee("master_key", Mutation.LANDLORD, Kind.MASTER_KEY, 4.0f, -2.8f);
 
+    public static final DeferredItem<MutantWeapon> SPELLQUILL = melee("spellquill", Mutation.LORE_KEEPER, Kind.SPELLQUILL, 2.5f, -2.2f);
+
     private static DeferredItem<EchoBowItem> registerBow() {
         DeferredItem<EchoBowItem> item = ModContent.ITEMS.registerItem("echo_bow", EchoBowItem::new,
                 p -> p.durability(600).enchantable(14).repairable(MUTANT_MATERIAL.repairItems()).rarity(Rarity.RARE));

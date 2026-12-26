@@ -43,7 +43,6 @@ import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
 import com.mutationsmod.mutations.client.render.HostLayer;
 import com.mutationsmod.mutations.client.render.CryoLayer;
 import com.mutationsmod.mutations.client.render.ColossusLayer;
-import com.mutationsmod.mutations.client.render.ColossusPlatesModel;
 import com.mutationsmod.mutations.client.render.PyroFlamesModel;
 import com.mutationsmod.mutations.client.render.PyroLayer;
 import com.mutationsmod.mutations.client.render.PyroRenderData;
@@ -52,7 +51,6 @@ import com.mutationsmod.mutations.client.render.StormLayer;
 import com.mutationsmod.mutations.client.render.StormRenderData;
 import com.mutationsmod.mutations.client.render.ColossusRenderData;
 import com.mutationsmod.mutations.client.render.CryoRenderData;
-import com.mutationsmod.mutations.client.render.CrystalModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -88,6 +86,8 @@ public class MutationsClient {
     };
     /** Omega ultimate (unlocks at mastery level 75). */
     public static final KeyMapping ULTIMATE = key("ultimate", InputConstants.KEY_Z);
+    /** Hides or shows your mutation's 3D look, for everyone. */
+    public static final KeyMapping TOGGLE_LOOK = key("toggle_look", InputConstants.KEY_H);
     public static final KeyMapping SPEED_UP = key("speed_up", InputConstants.KEY_U);
     public static final KeyMapping SPEED_DOWN = key("speed_down", InputConstants.KEY_J);
 
@@ -112,17 +112,16 @@ public class MutationsClient {
         modEventBus.addListener(MutationsClient::registerHud);
         modEventBus.addListener(MutationsClient::registerRenderState);
         modEventBus.addListener(MutationsClient::registerLayerDefinitions);
-        modEventBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(
-                com.mutationsmod.mutations.registry.ModContent.FAILED_EXPERIMENT.get(),
-                com.mutationsmod.mutations.client.render.FailedExperimentRenderer::new));
-        modEventBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(
-                com.mutationsmod.mutations.registry.ModContent.HAVEN_MUTANT.get(),
-                com.mutationsmod.mutations.client.render.HavenMutantRenderer::new));
         modEventBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
-            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.WARDEN_DIRECTOR.get(),
-                    ctx -> new com.mutationsmod.mutations.client.render.BossRenderer<>(ctx, "warden_director", 1f));
-            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.SUBJECT_ZERO.get(),
-                    ctx -> new com.mutationsmod.mutations.client.render.BossRenderer<>(ctx, "subject_zero", 1.1f));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.FAILED_EXPERIMENT.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "failed_burning", m -> "failed_" + m.power().id(), 0.5f, true));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.HAVEN_MUTANT.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "npc_quartermaster", m -> "npc_" + m.role().id(), 0.5f, false));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.WARDEN_DIRECTOR.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "warden_director", m -> "warden_director", 0.6f, false));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.SUBJECT_ZERO.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "subject_zero",
+                            m -> m.suppressed() ? "subject_zero" : "subject_zero_" + m.form().id(), 0.66f, false));
         });
         modEventBus.addListener(MutationsClient::addLayers);
         NeoForge.EVENT_BUS.addListener(MutationsClient::onClientTick);
@@ -137,6 +136,7 @@ public class MutationsClient {
         event.register(OPEN_SCREEN);
         for (KeyMapping k : ABILITY_KEYS) event.register(k);
         event.register(ULTIMATE);
+        event.register(TOGGLE_LOOK);
         event.register(SPEED_UP);
         event.register(SPEED_DOWN);
     }
@@ -193,19 +193,9 @@ public class MutationsClient {
                     } else {
                         state.setRenderData(StormRenderData.KEY, null);
                     }
-                    // Fierce Wings: folded on the ground, spread while gliding, beating on each flap.
-                    if (hd.has(Mutation.FIERCE_WINGS)) {
-                        long gt = hostPlayer.level().getGameTime();
-                        float wt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
-                        float spread = hostPlayer.isFallFlying() ? 1f : hostPlayer.onGround() || hostPlayer.isInWater() ? 0f : 0.35f;
-                        long flap = hd.timer("flap_anim") - gt;
-                        float beat = flap > 0 ? 1f - (flap - wt) / 8f : 0f;
-                        if (beat > 0) spread = Math.max(spread, 0.8f);
-                        state.setRenderData(com.mutationsmod.mutations.client.render.WingsRenderData.KEY,
-                                new com.mutationsmod.mutations.client.render.WingsRenderData(spread, Math.max(0f, Math.min(1f, beat)), (gt % 100000L) + wt));
-                    } else {
-                        state.setRenderData(com.mutationsmod.mutations.client.render.WingsRenderData.KEY, null);
-                    }
+                    // 3D looks over the player's own skin.
+                    state.setRenderData(com.mutationsmod.mutations.client.render.LookRenderData.KEY, com.mutationsmod.mutations.client.render.LookLayer.compute(
+                            hostPlayer, hd, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));
                     // Omega: blazing eyes and an aura while an ultimate runs.
                     if (hd.base() != null && hd.timer("omega_glow") > hostPlayer.level().getGameTime()) {
                         float ot = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
@@ -239,18 +229,12 @@ public class MutationsClient {
     public static final ModelLayerLocation TENDRILS =
             new ModelLayerLocation(Identifier.fromNamespaceAndPath(MutationsMod.MODID, "host_tendrils"), "main");
 
-    public static final ModelLayerLocation COLOSSUS_PLATES =
-            new ModelLayerLocation(Identifier.fromNamespaceAndPath(MutationsMod.MODID, "colossus_plates"), "main");
     public static final ModelLayerLocation PYRO_FLAMES =
             new ModelLayerLocation(Identifier.fromNamespaceAndPath(MutationsMod.MODID, "pyro_flames"), "main");
     public static final ModelLayerLocation STORM_FX =
             new ModelLayerLocation(Identifier.fromNamespaceAndPath(MutationsMod.MODID, "storm_fx"), "main");
-    public static final ModelLayerLocation WINGS =
-            new ModelLayerLocation(Identifier.fromNamespaceAndPath(MutationsMod.MODID, "fierce_wings"), "main");
     public static final ModelLayerLocation OMEGA_AURA =
             new ModelLayerLocation(Identifier.fromNamespaceAndPath(MutationsMod.MODID, "omega_aura"), "main");
-    public static final ModelLayerLocation CRYSTALS =
-            new ModelLayerLocation(Identifier.fromNamespaceAndPath(MutationsMod.MODID, "cryo_crystals"), "main");
     /** Frost shells slightly bigger than armor: helmet, chestplate, leggings, boots. */
     public static final ModelLayerLocation[] FROST_ARMOR = {
             new ModelLayerLocation(Identifier.fromNamespaceAndPath(MutationsMod.MODID, "frost_armor"), "head"),
@@ -260,11 +244,8 @@ public class MutationsClient {
 
     private static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(TENDRILS, TendrilModel::createLayer);
-        event.registerLayerDefinition(CRYSTALS, CrystalModel::createLayer);
-        event.registerLayerDefinition(COLOSSUS_PLATES, ColossusPlatesModel::createLayer);
         event.registerLayerDefinition(PYRO_FLAMES, PyroFlamesModel::createLayer);
         event.registerLayerDefinition(STORM_FX, StormFxModel::createLayer);
-        event.registerLayerDefinition(WINGS, com.mutationsmod.mutations.client.render.WingsModel::createLayer);
         event.registerLayerDefinition(OMEGA_AURA, () -> LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(0.45f), 0f), 64, 32));
         var frost = HumanoidModel.createArmorMeshSet(new CubeDeformation(0.6f), new CubeDeformation(1.1f));
         event.registerLayerDefinition(FROST_ARMOR[0], () -> LayerDefinition.create(frost.head(), 64, 32));
@@ -275,24 +256,27 @@ public class MutationsClient {
 
     /** Adds the Host organism layer to both player models (wide and slim arms). */
     private static void addLayers(EntityRenderersEvent.AddLayers event) {
+        com.mutationsmod.mutations.client.render.MeshModels.clear();
         for (PlayerModelType type : event.getSkins()) {
             AvatarRenderer<AbstractClientPlayer> renderer = event.getPlayerRenderer(type);
             if (renderer != null) {
                 var models = event.getEntityModels();
                 renderer.addLayer(new HostLayer(renderer, new TendrilModel(models.bakeLayer(TENDRILS))));
-                renderer.addLayer(new ColossusLayer(renderer, new ColossusPlatesModel(models.bakeLayer(COLOSSUS_PLATES))));
+                renderer.addLayer(new ColossusLayer(renderer));
                 renderer.addLayer(new PyroLayer(renderer, new PyroFlamesModel(models.bakeLayer(PYRO_FLAMES))));
-                renderer.addLayer(new com.mutationsmod.mutations.client.render.WingsLayer(renderer,
-                        new com.mutationsmod.mutations.client.render.WingsModel(models.bakeLayer(WINGS))));
+                renderer.addLayer(new com.mutationsmod.mutations.client.render.LookLayer(renderer));
                 renderer.addLayer(new com.mutationsmod.mutations.client.render.OmegaLayer(renderer, new HumanoidModel<>(models.bakeLayer(OMEGA_AURA))));
                 renderer.addLayer(new StormLayer(renderer, new StormFxModel(models.bakeLayer(STORM_FX))));
-                renderer.addLayer(new CryoLayer(renderer, new CrystalModel(models.bakeLayer(CRYSTALS)),
+                renderer.addLayer(new CryoLayer(renderer,
                         new HumanoidModel<>(models.bakeLayer(FROST_ARMOR[0])), new HumanoidModel<>(models.bakeLayer(FROST_ARMOR[1])),
                         new HumanoidModel<>(models.bakeLayer(FROST_ARMOR[2])), new HumanoidModel<>(models.bakeLayer(FROST_ARMOR[3]))));
             }
         }
         FirstPersonTendrils.model = new TendrilModel(event.getEntityModels().bakeLayer(TENDRILS));
     }
+
+    /** Ticks the Turn the Page key has been held, or -1. */
+    private static int pageHeld = -1;
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -301,12 +285,27 @@ public class MutationsClient {
         while (OPEN_SCREEN.consumeClick()) {
             mc.gui.setScreen(new MutationScreen());
         }
+        List<ActiveAbility> mine = mc.player.getData(ModAttachments.DATA).actives();
         for (int i = 0; i < ABILITY_KEYS.length; i++) {
+            if (i < mine.size() && mine.get(i) == ActiveAbility.TURN_PAGE) {
+                // A tap turns the page; holding the key opens the whole Grimoire.
+                while (ABILITY_KEYS[i].consumeClick()) if (pageHeld < 0) pageHeld = 0;
+                if (pageHeld < 0) continue;
+                if (!ABILITY_KEYS[i].isDown()) {
+                    ClientPacketDistributor.sendToServer(new ModPayloads.UseAbility(i));
+                    pageHeld = -1;
+                } else if (++pageHeld >= 7) {
+                    pageHeld = -1;
+                    mc.gui.setScreen(new GrimoireScreen());
+                }
+                continue;
+            }
             while (ABILITY_KEYS[i].consumeClick()) {
                 ClientPacketDistributor.sendToServer(new ModPayloads.UseAbility(i));
             }
         }
         while (ULTIMATE.consumeClick()) ClientPacketDistributor.sendToServer(new ModPayloads.UseAbility(com.mutationsmod.mutations.ability.Omega.SLOT));
+        while (TOGGLE_LOOK.consumeClick()) ClientPacketDistributor.sendToServer(new ModPayloads.UseAbility(com.mutationsmod.mutations.ability.extra.Looks.SLOT));
         while (SPEED_UP.consumeClick()) ClientPacketDistributor.sendToServer(new ModPayloads.ChangeSpeed(1));
         while (SPEED_DOWN.consumeClick()) ClientPacketDistributor.sendToServer(new ModPayloads.ChangeSpeed(-1));
         if (mc.level != null) ClientPowers.tick(mc, mc.player, mc.player.getData(ModAttachments.DATA));

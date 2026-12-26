@@ -127,6 +127,9 @@ public final class ResearchNotes {
             case TAX_MAN -> new String[]{"Subject $: Audit", "Dr. Pell",
                     "$ collected a gold nugget from every rat in the lab. Nobody remembers agreeing to it.",
                     "With the Golden Ledger he takes twice as much, and death only halves the books."};
+            case LORE_KEEPER -> new String[]{"Subject B: Marginalia", "Dr. Okafor",
+                    "B read the word 'Flame' aloud from an old enchanted book, and we lost the reading room. She apologised to the book.",
+                    "With the First Page in hand her Ink runs twice as deep and every spell reads one level higher. We've hidden the other pages."};
             case LANDLORD -> new String[]{"Subject K: Tenure", "Dr. Beaumont",
                     "K claimed the east wing on his first day. Inside it he is unbeatable; outside it he mopes.",
                     "The Golden Deed doubles his holdings and his rent. He has started charging us."};

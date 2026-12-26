@@ -46,6 +46,14 @@ public class MutationsMod {
         game.addListener(com.mutationsmod.mutations.ability.extra.ExtraPowers::onServerStopping);
         game.addListener(com.mutationsmod.mutations.ability.extra.ChronoPower::onLoad);
         game.addListener(com.mutationsmod.mutations.ability.extra.LandlordPower::onFinalizeSpawn);
+        game.addListener(com.mutationsmod.mutations.ability.extra.LoreKeeperPower::onUseItem);
+        game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onImpact);
+        game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onBreak);
+        game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onExplosion);
+        game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onUseBlock);
+        game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onGameEvent);
+        game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onBlockDrops);
+        game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onRespawn);
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (e.getLevel().isClientSide()) return;
             com.mutationsmod.mutations.ability.extra.BeastcallerPower.onInteract(e);

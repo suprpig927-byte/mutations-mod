@@ -18,13 +18,9 @@ public class ColossusLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     private static final Identifier STEEL = tex("steel");
     private static final Identifier CRACKS = tex("cracks");
     private static final Identifier EYES = tex("eyes");
-    private static final Identifier PLATES = tex("plates");
 
-    private final ColossusPlatesModel plates;
-
-    public ColossusLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, ColossusPlatesModel plates) {
+    public ColossusLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
         super(parent);
-        this.plates = plates;
     }
 
     private static Identifier tex(String name) {
@@ -36,9 +32,6 @@ public class ColossusLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         ColossusRenderData data = state.getRenderData(ColossusRenderData.KEY);
         if (data == null || state.isInvisible) return;
         collector.submitModel(this.getParentModel(), state, poseStack, RenderTypes.armorCutoutNoCull(STEEL),
-                light, OverlayTexture.NO_OVERLAY, state.outlineColor);
-        // 3D plates (hidden under worn armor pieces, see ColossusPlatesModel.setupAnim).
-        collector.submitModel(plates, state, poseStack, RenderTypes.armorCutoutNoCull(PLATES),
                 light, OverlayTexture.NO_OVERLAY, state.outlineColor);
         // Eyes always glow.
         collector.submitModel(this.getParentModel(), state, poseStack, RenderTypes.armorCutoutNoCull(EYES),

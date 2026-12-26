@@ -54,6 +54,12 @@ public final class Powers {
         ModAttachments.set(p, ModAttachments.get(p).withTimer(name, p.level().getGameTime() + ticksFromNow));
     }
 
+    /** An on/off switch that stays set until it's cleared. */
+    public static void setFlag(ServerPlayer p, String name, boolean on) {
+        if (on) setTimer(p, name, 1);
+        else clearTimer(p, name);
+    }
+
     public static void clearTimer(ServerPlayer p, String name) {
         ModAttachments.set(p, ModAttachments.get(p).withTimer(name, 0));
     }

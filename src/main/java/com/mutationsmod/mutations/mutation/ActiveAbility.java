@@ -186,7 +186,14 @@ public enum ActiveAbility {
     EVICTION("Eviction", "Throw the mob you look at far away. On your Property it's thrown twice as far and banned for 30 seconds.", 10),
     RENT_DUE("Rent Due", "Every hostile mob on your Property takes damage each second and is slowed for 10 seconds.", 30),
     RETURN_HOME("Return Home", "Teleport to the center of your nearest chunk.", 300),
-    HIRE_HELP("Hire Help", "Two iron golem groundskeepers guard you for 60 seconds.", 180);
+    HIRE_HELP("Hire Help", "Two iron golem groundskeepers guard you for 60 seconds.", 180),
+
+    // Lore Keeper
+    CAST_SPELL("Cast Spell", "Cast the open page of your Grimoire. Aim at a mob or player, aim at a block to change the world, or sneak to cast on yourself. Costs 10 to 40 Ink.", 1.5),
+    TURN_PAGE("Turn the Page", "Tap for your next spell (sneak for the last one), or hold to open the Grimoire and choose.", 0),
+    INSCRIBE("Inscribe", "Hold a plain book and spend 5 levels: it becomes a random enchanted book, and you learn its spell.", 30),
+    COMBINE_PAGES("Combine Pages", "Cast your last two spells at once for the Ink of one.", 20),
+    COPY_SPELL("Copy", "Hold a plain book to copy your open spell into it, at level I.", 300);
 
     private final String displayName;
     private final String description;

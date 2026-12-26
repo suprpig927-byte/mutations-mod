@@ -134,7 +134,11 @@ public enum Mutation {
     LANDLORD("Landlord", 0xFF8A6A4A,
             "Own up to 3 chunks as your Property. There you have Strength I, Resistance I and regeneration, trespassers glow, and every 10 minutes you collect rent from the villagers and animals living there.",
             "You're homesick: more than 64 blocks from all your chunks, you're weakened and your cooldowns are 25% longer.",
-            List.of(ActiveAbility.STAKE_CLAIM, ActiveAbility.EVICTION, ActiveAbility.RENT_DUE));
+            List.of(ActiveAbility.STAKE_CLAIM, ActiveAbility.EVICTION, ActiveAbility.RENT_DUE)),
+    LORE_KEEPER("Lore Keeper", 0xFFFFC24A,
+            "You enchant books with no table or lapis, learn every enchantment you read, and cast them as spells on yourself, on others, or on the world.",
+            "You're paper-thin: 3 fewer hearts, and being on fire burns away your Ink.",
+            List.of(ActiveAbility.CAST_SPELL, ActiveAbility.TURN_PAGE, ActiveAbility.INSCRIBE));
 
     private final String displayName;
     private final int color;

@@ -120,5 +120,8 @@
   "item.mutations.golden_ledger": "Golden Ledger",
   "item.mutations.master_key": "Master Key",
   "item.mutations.golden_deed": "Golden Deed",
-  "entity.mutations.mutant_shot": "Mutant Shot"
+  "entity.mutations.mutant_shot": "Mutant Shot",
+  "key.mutations.toggle_look": "Hide or Show Mutation Look",
+  "item.mutations.spellquill": "Spellquill",
+  "item.mutations.first_page": "The First Page"
 }

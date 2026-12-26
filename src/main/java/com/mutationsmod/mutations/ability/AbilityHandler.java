@@ -142,6 +142,8 @@ public final class AbilityHandler {
         var source = event.getSource();
         com.mutationsmod.mutations.ability.extra.Minions.onDamage(event);
         if (event.isCanceled()) return;
+        com.mutationsmod.mutations.ability.extra.SpellEvents.onDamage(event);
+        if (event.isCanceled()) return;
         com.mutationsmod.mutations.ability.extra.ChronoPower.onAnyDamage(event);
         com.mutationsmod.mutations.ability.extra.BeastcallerPower.onAnyDamage(event);
         if (event.isCanceled()) return;
@@ -281,6 +283,8 @@ public final class AbilityHandler {
 
     public static void onDrops(LivingDropsEvent event) {
         if (event.getEntity().level().isClientSide()) return;
+        com.mutationsmod.mutations.ability.extra.SpellEvents.onDrops(event);
+        if (event.isCanceled()) return;
         Chameleon.onDrops(event);
         com.mutationsmod.mutations.ability.extra.ExtraPowers.onDrops(event);
     }
@@ -305,6 +309,10 @@ public final class AbilityHandler {
     /** Called when the client presses "Ability N". */
     public static void useSlot(ServerPlayer p, int slot) {
         if (!p.isAlive() || p.isSpectator()) return;
+        if (slot == com.mutationsmod.mutations.ability.extra.Looks.SLOT) {
+            com.mutationsmod.mutations.ability.extra.Looks.toggle(p);
+            return;
+        }
         MutationData d = ModAttachments.get(p);
         if (Suppression.active(d, p.level())) {
             p.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Your powers are suppressed!")
@@ -313,6 +321,10 @@ public final class AbilityHandler {
         }
         if (slot == com.mutationsmod.mutations.ability.power.Wings.FLAP_SLOT) {
             com.mutationsmod.mutations.ability.power.Wings.flap(p);
+            return;
+        }
+        if (slot >= com.mutationsmod.mutations.ability.extra.LoreKeeperPower.PAGE_SLOT) {
+            com.mutationsmod.mutations.ability.extra.LoreKeeperPower.openPage(p, slot - com.mutationsmod.mutations.ability.extra.LoreKeeperPower.PAGE_SLOT);
             return;
         }
         if (slot == Omega.SLOT) {

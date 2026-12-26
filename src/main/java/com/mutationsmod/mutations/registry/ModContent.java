@@ -155,6 +155,7 @@ public final class ModContent {
     public static final DeferredItem<Item> PHYLACTERY = ITEMS.registerSimpleItem("phylactery", p -> catalyst(p, "Soulbinder", "Store up to 20 souls, and daylight no longer burns you"));
     public static final DeferredItem<Item> SIZE_CRYSTAL = ITEMS.registerSimpleItem("size_crystal", p -> catalyst(p, "Micro", "Instant size shifts, and being big costs no extra hunger"));
     public static final DeferredItem<Item> GOLDEN_LEDGER = ITEMS.registerSimpleItem("golden_ledger", p -> catalyst(p, "Tax Man", "Collect twice as much Revenue, and keep half of it when you die"));
+    public static final DeferredItem<Item> FIRST_PAGE = ITEMS.registerSimpleItem("first_page", p -> catalyst(p, "Lore Keeper", "Hold 200 Ink, and your spells act one level higher"));
     public static final DeferredItem<Item> GOLDEN_DEED = ITEMS.registerSimpleItem("golden_deed", p -> catalyst(p, "Landlord", "Own up to 6 chunks, and rent is doubled"));
     /** A Fierce Wings razor feather (the projectile's look; also a plain crafting feather). */
     public static final DeferredItem<Item> HAWK_FEATHER = ITEMS.registerSimpleItem("hawk_feather");
@@ -309,6 +310,7 @@ public final class ModContent {
                 out.accept(SIZE_CRYSTAL.get());
                 out.accept(GOLDEN_LEDGER.get());
                 out.accept(GOLDEN_DEED.get());
+                out.accept(FIRST_PAGE.get());
                 out.accept(HAWK_FEATHER.get());
             }).build());
 

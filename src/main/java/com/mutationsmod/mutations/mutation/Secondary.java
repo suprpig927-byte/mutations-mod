@@ -331,7 +331,17 @@ public enum Secondary {
     PROPERTY_VALUE(LANDLORD, "Property Value", "+1 max heart for each chunk you own."),
     REMOTE_LANDLORD(LANDLORD, "Remote Landlord", "The homesick downside is gone."),
     RETURN_HOME(LANDLORD, "Return Home", "Teleport to the center of your nearest chunk.", ActiveAbility.RETURN_HOME),
-    HIRE_HELP(LANDLORD, "Hire Help", "Two iron golem groundskeepers guard you for 60 seconds.", ActiveAbility.HIRE_HELP);
+    HIRE_HELP(LANDLORD, "Hire Help", "Two iron golem groundskeepers guard you for 60 seconds.", ActiveAbility.HIRE_HELP),
+
+    // Lore Keeper
+    SPEED_READER(LORE_KEEPER, "Speed Reader", "Cast Spell cooldown halved."),
+    FIREPROOF_BINDING(LORE_KEEPER, "Fireproof Binding", "Fire no longer burns your Ink."),
+    DEEP_POCKETS(LORE_KEEPER, "Deep Pockets", "Hold 50 more Ink."),
+    FOOTNOTES(LORE_KEEPER, "Footnotes", "Spells on yourself or allies last twice as long."),
+    RARE_EDITIONS(LORE_KEEPER, "Rare Editions", "Inscribe can write treasure enchantments like Mending and Frost Walker, but never curses."),
+    OVERDUE(LORE_KEEPER, "Overdue", "Mobs you kill with a spell drop double XP."),
+    COMBINE_PAGES(LORE_KEEPER, "Combine Pages", "Cast your last two spells at once for the Ink of one.", ActiveAbility.COMBINE_PAGES),
+    COPY_SPELL(LORE_KEEPER, "Copy", "Hold a plain book to copy a spell you know into it, at level I.", ActiveAbility.COPY_SPELL);
 
     private final Mutation base;
     private final String displayName;

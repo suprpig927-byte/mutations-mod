@@ -26,7 +26,7 @@ public final class ExtraPowers {
         for (ExtraPower p : List.of(new ShadowPower(), new RadiationPower(), new LuminaryPower(), new MagnetarPower(), new VenomPower(),
                 new VerdantPower(), new EarthshaperPower(), new BeastcallerPower(), new ChronoPower(), new SwarmPower(), new GravitonPower(),
                 new TidecallerPower(), new CrystallinePower(), new ElasticPower(), new SoulbinderPower(), new MicroPower(),
-                new TaxManPower(), new LandlordPower())) {
+                new TaxManPower(), new LandlordPower(), new LoreKeeperPower())) {
             POWERS.put(p.mutation(), p);
         }
     }
@@ -160,6 +160,10 @@ public final class ExtraPowers {
             e.setCanceled(true);
             return;
         }
+        if (e.getNewAboutToBeSetTarget() instanceof net.minecraft.world.entity.player.Player && Marks.has(mob, "charmed")) {
+            e.setCanceled(true);
+            return;
+        }
         if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && mob instanceof net.minecraft.world.entity.Mob m) {
             MutationData d = ModAttachments.get(p);
             for (ExtraPower x : active(p, d)) {
@@ -185,6 +189,7 @@ public final class ExtraPowers {
 
     /** Server stopping: undo everything temporary so none of it is saved into the world. */
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent e) {
+        SpellEvents.clear();
         ChronoPower.thawAll();
         Minions.clear();
         Zones.clear();
@@ -200,6 +205,7 @@ public final class ExtraPowers {
 
     public static void tickLevel(ServerLevel level) {
         Zones.tick(level);
+        SpellEvents.tickLevel(level);
         Minions.tick(level);
         if (level.getGameTime() % 200 == 0) Marks.sweep(level.getGameTime());
         RadiationPower.tickSickness(level);
