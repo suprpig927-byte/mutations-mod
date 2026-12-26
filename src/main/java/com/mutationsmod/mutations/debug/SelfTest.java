@@ -6,6 +6,9 @@ import com.mutationsmod.mutations.MutationsMod;
 import com.mutationsmod.mutations.ability.AbilityHandler;
 import com.mutationsmod.mutations.ability.Powers;
 import com.mutationsmod.mutations.ability.Suppression;
+import com.mutationsmod.mutations.ability.extra.Marks;
+import com.mutationsmod.mutations.ability.extra.SpellEvents;
+import com.mutationsmod.mutations.ability.extra.LoreKeeperPower;
 import com.mutationsmod.mutations.ability.extra.ExtraPowers;
 import com.mutationsmod.mutations.ability.extra.Kit;
 import com.mutationsmod.mutations.ability.extra.MicroPower;
@@ -107,6 +110,9 @@ public final class SelfTest {
 
     private static void reset(Mutation m) {
         Powers.restoreAll();
+        SpellEvents.clear();
+        com.mutationsmod.mutations.ability.extra.Zones.clear();
+        Marks.clearAll();
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(o).inflate(60), e -> !(e instanceof ServerPlayer))) e.discard();
         for (ServerPlayer sp : new ServerPlayer[]{p, q}) {
             AbilityHandler.resetState(sp);
@@ -133,7 +139,7 @@ public final class SelfTest {
         List<String> ids = new ArrayList<>();
         for (Secondary s : secs) ids.add(s.id());
         ModAttachments.set(sp, MutationData.EMPTY.withMutations(List.of(m.id())).withRolled(true).withMastery(80, 0, 0).withSecondaries(ids)
-                .withTimer("m_radiance", 100).withTimer("m_souls", 10).withTimer("m_revenue", 100).withTimer("last_wet", level.getGameTime()));
+                .withTimer("m_radiance", 100).withTimer("m_souls", 10).withTimer("m_revenue", 100).withTimer("m_ink", 100).withTimer("m_sp_flame", m == Mutation.LORE_KEEPER ? 1 : 0).withTimer("m_sp_protection", m == Mutation.LORE_KEEPER ? 1 : 0).withTimer("m_sp_efficiency", m == Mutation.LORE_KEEPER ? 1 : 0).withTimer("last_wet", level.getGameTime()));
     }
 
     private static <T extends Mob> T mob(EntityType<T> type, double dx, double dz, boolean ai) {
@@ -162,6 +168,7 @@ public final class SelfTest {
     // ------------------------------------------------------------------ the checks
 
     private static void cases() {
+        loreCases();
         // --- surviving
         add("Loophole pays off death", Mutation.TAX_MAN, () -> { give(p, Mutation.TAX_MAN, Secondary.LOOPHOLE); hurt(p, level.damageSources().generic(), 500); }, 1,
                 () -> want(p.isAlive() && p.getHealth() == 4f && meter("revenue") == 50, "alive=" + p.isAlive() + " hp=" + p.getHealth() + " revenue=" + meter("revenue")));
@@ -276,6 +283,11 @@ public final class SelfTest {
                 if (a == ActiveAbility.GRAVITY_LASH || a == ActiveAbility.VINE_SWING) p.setXRot(50);
                 if (m == Mutation.LANDLORD && a != ActiveAbility.STAKE_CLAIM) use(ActiveAbility.STAKE_CLAIM);
                 if (a == ActiveAbility.REWIND) for (int i = 0; i < 5; i++) ExtraPowers.of(m).tick(p, ModAttachments.get(p), level.getGameTime() / 5 * 5);
+                if (m == Mutation.LORE_KEEPER) {
+                    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOOK, 2));
+                    p.experienceLevel = 30;
+                    if (a == ActiveAbility.COMBINE_PAGES) { spell("power", com.mutationsmod.mutations.ability.extra.Spells.Aim.OTHER, z, null); spell("flame", com.mutationsmod.mutations.ability.extra.Spells.Aim.OTHER, z, null); timer("m_sp_power", 1); timer("m_ink", 100); }
+                }
                 before = use(a) ? 1 : 0;
             }, 12, () -> want(before == 1, "refused to fire"));
             add("Weapon hits: " + m.displayName(), m, () -> {
@@ -283,6 +295,108 @@ public final class SelfTest {
                 p.setItemInHand(InteractionHand.MAIN_HAND, w);
                 z = mob(EntityTypes.IRON_GOLEM, 0, 2, false);
             }, 25, () -> { p.attack(z); return want(lost(z) > 1, "golem lost " + lost(z)); });
+        }
+    }
+
+    // ------------------------------------------------------------------ Lore Keeper
+
+    private static boolean spell(String id, com.mutationsmod.mutations.ability.extra.Spells.Aim aim, LivingEntity t, BlockPos at) {
+        return LoreKeeperPower.castAt(p, ModAttachments.get(p), List.of(java.util.Map.entry(id, 3)), aim, t, at, at == null ? null : net.minecraft.core.Direction.UP);
+    }
+
+    private static ItemStack book(String id, int lvl) {
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, net.minecraft.resources.Identifier.withDefaultNamespace(id));
+        return net.minecraft.world.item.enchantment.EnchantmentHelper.createBook(new net.minecraft.world.item.enchantment.EnchantmentInstance(
+                level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(key), lvl));
+    }
+
+    private static void loreCases() {
+        var SELF = com.mutationsmod.mutations.ability.extra.Spells.Aim.SELF;
+        var OTHER = com.mutationsmod.mutations.ability.extra.Spells.Aim.OTHER;
+        var WORLD = com.mutationsmod.mutations.ability.extra.Spells.Aim.WORLD;
+        Mutation LK = Mutation.LORE_KEEPER;
+        add("Lore Keeper starts with 3 spells and 14 health", LK, () -> { }, 3, () -> want(LoreKeeperPower.grimoire(ModAttachments.get(p)).size() == 3 && p.getMaxHealth() == 14f,
+                LoreKeeperPower.grimoire(ModAttachments.get(p)) + " hp " + p.getMaxHealth()));
+        add("Inscribe writes and teaches a book", LK, () -> { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOOK)); p.experienceLevel = 30; before = use(ActiveAbility.INSCRIBE) ? 1 : 0; }, 1,
+                () -> want(before == 1 && p.getInventory().countItem(Items.ENCHANTED_BOOK) == 1 && p.experienceLevel == 25, "books " + p.getInventory().countItem(Items.ENCHANTED_BOOK) + " levels " + p.experienceLevel));
+        add("Studying a book teaches its spell and uses it up", LK, () -> { }, 3, () -> { ItemStack b = book("mending", 1); LoreKeeperPower.study(p, b); var page = LoreKeeperPower.open(ModAttachments.get(p));
+                return want(b.isEmpty() && page != null && page.getKey().equals("mending"), "left " + b + ", page " + page); });
+        add("Every enchantment in the game has a spell", LK, () -> { }, 1, () -> { List<String> missing = new ArrayList<>();
+                level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).listElements().forEach(e -> { if (!com.mutationsmod.mutations.ability.extra.Spells.known(e.key().identifier().getPath())) missing.add(e.key().identifier().getPath()); });
+                return want(missing.isEmpty(), "missing " + missing); });
+        add("Casting spends Ink and stops when it's empty", LK, () -> { }, 3, () -> { z = mob(EntityTypes.IRON_GOLEM, 0, 4, false); int ink = meter("ink"); boolean a = spell("flame", OTHER, z, null); int after = meter("ink"); Kit.setMeter(p, "ink", 2);
+                boolean b = spell("flame", OTHER, z, null); return want(a && !b && after < ink, "first " + a + " ink " + ink + "->" + after + " broke " + b); });
+        add("Weapon rune goes off under a mob", LK, () -> { p.setXRot(55); turn("flame"); before = ExtraPowers.of(LK).weaponUse(p, ModAttachments.get(p), new ItemStack(ModWeapons.SPELLQUILL.get())) ? 1 : 0;
+                z = mob(EntityTypes.HUSK, 0, 1.2, false); }, 10, () -> want(before == 1 && lost(z) > 1, "placed " + before + " lost " + lost(z)));
+        add("Endless Library hits every enemy for free", LK, () -> { z = mob(EntityTypes.HUSK, 3, 3, false); before = mob(EntityTypes.HUSK, -3, 3, false).getId(); ExtraPowers.ultimate(p, ModAttachments.get(p), LK); spell("power", OTHER, z, null); }, 2,
+                () -> { LivingEntity other = (LivingEntity) level.getEntity((int) before); return want((other == null || lost(other) > 2) && meter("ink") >= 99, "other lost " + (other == null ? "all" : lost(other)) + " ink " + meter("ink")); });
+
+        // What the headline spells promise.
+        add("Protection gives absorption", LK, () -> spell("protection", SELF, null, null), 2, () -> want(p.getAbsorptionAmount() > 0, "none"));
+        add("Projectile Protection bounces arrows", LK, () -> { spell("projectile_protection", SELF, null, null); var a = new net.minecraft.world.entity.projectile.arrow.Arrow(level, p.getX(), p.getY() + 1, p.getZ() + 4, new ItemStack(Items.ARROW), null); a.setDeltaMovement(0, 0.05, -1.5); level.addFreshEntity(a); }, 12, () -> want(lost(p) == 0, "lost " + lost(p)));
+        add("Thorns answers a hit once", LK, () -> { z = mob(EntityTypes.HUSK, 0, 2, false); spell("thorns", SELF, null, null); hurt(p, hitBy(z), 3); }, 1, () -> want(lost(z) > 2 && lost(z) < 9, "lost " + lost(z)));
+        add("Two Thorns casters don't loop", LK, () -> { give(q, LK); spell("thorns", SELF, null, null); Marks.set(q, "sp_thorns", level.getGameTime() + 200, 4); hurt(q, hitBy(p), 2); }, 1, () -> want(lost(p) <= 4.1f, "lost " + lost(p)));
+        add("Sharpness adds damage", LK, () -> { z = mob(EntityTypes.IRON_GOLEM, 0, 2, false); spell("sharpness", SELF, null, null); }, 25, () -> { p.attack(z); return want(lost(z) >= 4, "lost " + lost(z)); });
+        add("Smite crushes undead", LK, () -> { z = mob(EntityTypes.HUSK, 0, 4, false); spell("smite", OTHER, z, null); }, 1, () -> want(!z.isAlive() || lost(z) > 12, "lost " + lost(z)));
+        add("Frost Walker freezes the target", LK, () -> { z = mob(EntityTypes.HUSK, 0, 4, true); spell("frost_walker", OTHER, z, null); }, 30, () -> want(z.hasEffect(MobEffects.SLOWNESS) && z.distanceToSqr(p) > 9, "dist " + z.distanceTo(p)));
+        add("Channeling calls lightning", LK, () -> { z = mob(EntityTypes.HUSK, 0, 5, false); spell("channeling", OTHER, z, null); }, 5, () -> want(lost(z) > 4 || !z.isAlive(), "lost " + lost(z)));
+        add("Loyalty turns a mob on its friends", LK, () -> { z = mob(EntityTypes.HUSK, 2, 3, true); mob(EntityTypes.HUSK, 5, 3, false); spell("loyalty", OTHER, z, null); }, 40, () -> want(z.getTarget() != null && z.getTarget() != p, "target " + z.getTarget()));
+        add("Loyalty brings you back", LK, () -> { spell("loyalty", SELF, null, null); p.teleportTo(o.getX() + 10.5, o.getY(), o.getZ() + 0.5); spell("loyalty", SELF, null, null); }, 1, () -> want(p.getX() < o.getX() + 2, "at " + p.position()));
+        add("Curse of Vanishing erases weak mobs only", LK, () -> { z = mob(EntityTypes.HUSK, 0, 4, false); before = z.getId(); var weak = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND); weak.snapTo(o.getX() + 2.5, o.getY(), o.getZ() + 3.5, 0, 0); weak.setNoAi(true); level.addFreshEntity(weak); spell("vanishing_curse", OTHER, weak, null); spell("vanishing_curse", OTHER, z, null);
+                z = weak; }, 1, () -> want(z.isRemoved() && level.getEntity((int) before) != null, "weak removed " + z.isRemoved()));
+        add("Curse of Vanishing hides a wall, then it returns", LK, () -> { level.setBlock(o.offset(0, 0, 4), Blocks.STONE.defaultBlockState(), 3); spell("vanishing_curse", WORLD, null, o.offset(0, 0, 4)); before = level.getBlockState(o.offset(0, 0, 4)).isAir() ? 1 : 0; }, 110,
+                () -> want(before == 1 && level.getBlockState(o.offset(0, 0, 4)).is(Blocks.STONE), "hidden " + before));
+        add("Efficiency digs a tunnel", LK, () -> { for (BlockPos b : BlockPos.betweenClosed(o.offset(-2, 0, 4), o.offset(2, 4, 9))) level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
+                LoreKeeperPower.castAt(p, ModAttachments.get(p), List.of(java.util.Map.entry("efficiency", 3)), WORLD, null, o.offset(0, 1, 4), net.minecraft.core.Direction.NORTH); }, 1,
+                () -> { int air = 0; for (BlockPos b : BlockPos.betweenClosed(o.offset(-1, 0, 4), o.offset(1, 2, 8))) if (level.getBlockState(b).isAir()) air++; for (BlockPos b : BlockPos.betweenClosed(o.offset(-2, 0, 4), o.offset(2, 4, 9))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2); return want(air == 45, "air " + air); });
+        add("Silk Touch lifts a block whole", LK, () -> { level.setBlock(o.offset(0, 0, 4), Blocks.DIAMOND_ORE.defaultBlockState(), 3); spell("silk_touch", WORLD, null, o.offset(0, 0, 4)); }, 1, () -> want(p.getInventory().countItem(Items.DIAMOND_ORE) == 1, "none"));
+        add("Unbreaking keeps gear from wearing", LK, () -> { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD)); spell("unbreaking", SELF, null, null); }, 4, () -> { p.getMainHandItem().setDamageValue(50); SpellEvents.tickLevel(level); return want(p.getMainHandItem().getDamageValue() == 0, "damage " + p.getMainHandItem().getDamageValue()); });
+        add("Curse of Binding keeps your items", LK, () -> { p.getInventory().add(new ItemStack(Items.DIAMOND, 7)); spell("binding_curse", SELF, null, null); hurt(p, level.damageSources().generic(), 500); }, 3,
+                () -> { int dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(o).inflate(20), i -> i.getItem().is(Items.DIAMOND)).size(); return want(!p.isAlive() && dropped == 0, "alive " + p.isAlive() + " dropped " + dropped); });
+        add("Friendly fire: attack spells spare your pet", LK, () -> { var wolf = mob(EntityTypes.WOLF, 0, 3, false); wolf.tame(p); z = wolf; before = spell("power", OTHER, z, null) ? 1 : 0; }, 1, () -> want(before == 0 && lost(z) == 0, "lost " + lost(z)));
+
+        // And every other spell runs in all three directions without breaking.
+        level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).listElements().forEach(e -> {
+            String id = e.key().identifier().getPath();
+            add("Spell on yourself: " + id, LK, () -> { p.setItemInHand(InteractionHand.MAIN_HAND, hurtSword()); before = spell(id, SELF, null, null) ? 1 : 0; }, 30, () -> want(before == 1, "did nothing"));
+            add("Spell on a mob: " + id, LK, () -> { z = id.equals("fortune") ? mob(EntityTypes.VILLAGER, 0, 4, true) : mob(EntityTypes.HUSK, 0, 4, true); if (id.equals("silk_touch") || !com.mutationsmod.mutations.ability.extra.Spells.known(id)) z.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+                    if (id.equals("mending")) { z.discard(); z = mob(EntityTypes.COW, 0, 4, true); z.setHealth(2); }
+                    LivingEntity t = id.equals("infinity") ? q : z; before = id.equals("vanishing_curse") ? 1 : spell(id, OTHER, t, null) ? 1 : 0; }, 30, () -> want(before == 1, "did nothing"));
+            add("Spell on the world: " + id, LK, () -> { stage(id); mob(EntityTypes.HUSK, 1, 4, true); before = spell(id, WORLD, null, o.offset(0, id.equals("frost_walker") || id.equals("soul_speed") ? -1 : 0, 4)) ? 1 : 0; }, 50, () -> { boolean ok = before == 1; for (BlockPos b : BlockPos.betweenClosed(o.offset(-6, 0, -2), o.offset(6, 6, 12))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+                    for (BlockPos b : BlockPos.betweenClosed(o.offset(-20, -1, -20), o.offset(20, -1, 20))) if (!level.getBlockState(b).is(Blocks.STONE)) level.setBlock(b, Blocks.STONE.defaultBlockState(), 2); if (id.equals("channeling")) level.getServer().setWeatherParameters(12000, 0, false, false); return want(ok, "did nothing"); });
+        });
+    }
+
+    private static ItemStack hurtSword() {
+        ItemStack s = new ItemStack(Items.IRON_SWORD);
+        s.setDamageValue(100);
+        return s;
+    }
+
+    private static void turn(String id) {
+        ExtraPowers.of(Mutation.LORE_KEEPER).tick(p, ModAttachments.get(p), level.getGameTime());
+        var all = LoreKeeperPower.grimoire(ModAttachments.get(p));
+        for (int i = 0; i < all.size(); i++) if (all.get(i).getKey().equals(id)) LoreKeeperPower.openPage(p, i);
+    }
+
+    /** Puts down whatever a world spell needs to work on. */
+    private static void stage(String id) {
+        BlockPos at = o.offset(0, 0, 4);
+        level.setBlock(at, (switch (id) {
+            case "infinity", "binding_curse" -> Blocks.CHEST;
+            case "quick_charge" -> Blocks.FURNACE;
+            case "mending" -> Blocks.CRACKED_STONE_BRICKS;
+            case "sharpness" -> Blocks.COBWEB;
+            case "fortune" -> Blocks.IRON_ORE;
+            case "power", "punch" -> Blocks.DIRT;
+            case "luck_of_the_sea" -> Blocks.WATER;
+            case "frost_walker", "soul_speed", "flame", "fire_aspect", "thorns", "impaling", "multishot", "aqua_affinity" -> Blocks.AIR;
+            default -> Blocks.STONE;
+        }).defaultBlockState(), 3);
+        if (id.equals("looting")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, o.getX() + 5, o.getY() + 1, o.getZ() + 5, new ItemStack(Items.APPLE)));
+        if (id.equals("sweeping_edge")) {
+            level.setBlock(at.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+            level.setBlock(at, ((net.minecraft.world.level.block.CropBlock) Blocks.WHEAT).getStateForAge(7), 2);
         }
     }
 

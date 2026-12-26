@@ -49,6 +49,11 @@ neoForge {
     runs {
         client {
             client()
+            if (System.getenv('SHOTS')) {
+                // Automated screenshots: join the test server right away, in a folder of its own.
+                gameDirectory = project.file('runclient')
+                programArguments.addAll '--quickPlayMultiplayer', '127.0.0.1:25565', '--username', 'Dev', '--width', '1280', '--height', '720'
+            }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }

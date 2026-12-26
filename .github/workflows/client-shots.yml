@@ -1,0 +1,71 @@
+name: Client screenshots
+
+# Runs the real game on a virtual screen, connected to a test server, follows shots.txt and saves pictures.
+on:
+  push:
+    branches: [client-shots]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install a virtual screen and software graphics
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool imagemagick openbox libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers libopenal1 x11-utils > /dev/null
+          pip install --quiet mcrcon
+      - name: Run server and client, take pictures
+        shell: bash
+        run: |
+          chmod +x gradlew
+          mkdir -p run runclient shots && echo "eula=true" > run/eula.txt
+          printf "level-seed=mutations\nspawn-protection=0\nonline-mode=false\nwhite-list=false\nenforce-whitelist=false\nenable-rcon=true\nrcon.password=test\nrcon.port=25575\npause-when-empty-seconds=0\nview-distance=8\ngamemode=creative\n" > run/server.properties
+          printf "onboardAccessibility:false\ntutorialStep:none\nrenderDistance:8\nguiScale:2\nsoundCategory_master:0.0\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nmaxFps:20\ngamma:0.8\nnarrator:0\n" > runclient/options.txt
+          ./gradlew runServer > server.log 2>&1 &
+          for i in $(seq 1 120); do grep -q "Done (" server.log && break; sleep 4; done
+          Xvfb :9 -screen 0 1280x720x24 +extension GLX > /dev/null 2>&1 &
+          export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe SHOTS=1
+          sleep 2; openbox > /dev/null 2>&1 &
+          ./gradlew runClient > client.log 2>&1 &
+          for i in $(seq 1 60); do grep -q "joined the game" server.log && break; sleep 4; done
+          sleep 25
+          import -window root shots/00_joined.png || true
+          python3 - <<'PY' > rcon.log 2>&1
+          import subprocess, time
+          from mcrcon import MCRcon
+          sh = lambda *a: subprocess.run(a)
+          with MCRcon("127.0.0.1", "test", port=25575, timeout=60) as m:
+              for c in open("shots.txt"):
+                  c = c.strip()
+                  if not c or c[0] == "#": continue
+                  k, _, v = c.partition(" ")
+                  if k == "wait": time.sleep(float(v))
+                  elif k == "key": sh("xdotool", "key", "--delay", "120", v); time.sleep(.6)
+                  elif k == "hold": sh("xdotool", "keydown", v); time.sleep(1.2); sh("xdotool", "keyup", v)
+                  elif k == "click": sh("xdotool", "click", v); time.sleep(.5)
+                  elif k == "shot": time.sleep(1); sh("import", "-window", "root", f"shots/{v}.png")
+                  else:
+                      print("RCON>", c, "=>", m.command(c), flush=True); time.sleep(.4)
+          PY
+          pkill -f "net.neoforged" || true
+          sleep 3
+      - name: Push the pictures to the shot-results branch
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/out && cp -r shots client.log server.log rcon.log /tmp/out/ 2>/dev/null || true
+          cp -r runclient/crash-reports /tmp/out/ 2>/dev/null || true
+          cp runclient/logs/latest.log /tmp/out/client-latest.log 2>/dev/null || true
+          cd /tmp/out && git init -q -b shot-results && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -q -m "client screenshots"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" shot-results
