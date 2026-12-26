@@ -179,9 +179,7 @@ public final class Powers {
     /** Pushes an entity. Players are moved by their own client, so they get a packet instead. */
     public static void impulse(Entity entity, Vec3 velocity, boolean replace) {
         if (entity instanceof ServerPlayer sp) {
-            if (net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(sp.connection, ModPayloads.Impulse.TYPE.id())) {
-                PacketDistributor.sendToPlayer(sp, new ModPayloads.Impulse(velocity.x, velocity.y, velocity.z, replace));
-            }
+            PacketDistributor.sendToPlayer(sp, new ModPayloads.Impulse(velocity.x, velocity.y, velocity.z, replace));
         } else {
             entity.setDeltaMovement(replace ? velocity : entity.getDeltaMovement().add(velocity));
         }
