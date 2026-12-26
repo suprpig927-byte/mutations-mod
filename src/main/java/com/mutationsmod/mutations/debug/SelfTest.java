@@ -72,9 +72,16 @@ public final class SelfTest {
 
     // ------------------------------------------------------------------ set-up
 
+    /** A subclass on purpose: NeoForge insists that plain ServerPlayers went through the real login steps. */
+    private static final class TestPlayer extends ServerPlayer {
+        TestPlayer(CommonListenerCookie cookie) {
+            super(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        }
+    }
+
     private static ServerPlayer login(String name, boolean first) {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name), false);
-        ServerPlayer sp = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        ServerPlayer sp = new TestPlayer(cookie);
         Connection c = new Connection(PacketFlow.SERVERBOUND);
         EmbeddedChannel ch = new EmbeddedChannel(c);
         net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(c);
