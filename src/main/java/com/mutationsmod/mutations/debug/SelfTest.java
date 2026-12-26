@@ -150,7 +150,7 @@ public final class SelfTest {
     private static void timer(String n, long v) { ModAttachments.set(p, ModAttachments.get(p).withTimer(n, v)); }
     private static String want(boolean ok, String msg) { return ok ? null : msg; }
 
-    private static void add(String name, Mutation m, Act act, int ticks, Check check) { CASES.add(new Case(name, m, act, wait, check)); }
+    private static void add(String name, Mutation m, Act act, int ticks, Check check) { CASES.add(new Case(name, m, act, ticks, check)); }
 
     // ------------------------------------------------------------------ the checks
 
