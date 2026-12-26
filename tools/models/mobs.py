@@ -54,7 +54,7 @@ def warden():
     for b,x in (('rleg',.1),('lleg',-4.1)):
         m.box(b,x,4,-2,4,8,4,dark); m.box(b,x-.2,0,-2.3,4.4,6,4.6,lea); m.box(b,x-.3,5.4,-2.5,4.6,1,5,steel); m.box(b,x-.1,0,-3.4,4.2,2.2,1.6,lea.but(detail=on(all=lambda p:p.rect(0,0,p.w,1,'#5b626d'))))
     baton(m,'rarm',6.3,10.6,-2); m.pose(rarm=(28,0,6),larm=(-12,0,-7),rleg=(-10,0,0),lleg=(12,0,0),head=(0,-8,0)); return m
-FORMS=dict(base=('#c9c0b8','#e8e8e4','#9fb4c8','#ff5a5a'),pyro=('#5a3224','#6b4a3a','#ff9a30','#ffd24a'),cryo=('#94bcd6','#cfe2ec','#7fdcff','#7ad4ff'))
+FORMS=dict(blinker=('#6a5878','#4a4058','#c060ff','#e0a0ff'),colossus=('#7d8892','#5a636c','#5af0d0','#9affe8'),stormcaller=('#8a88a0','#5a5f7a','#ffe04a','#fff2a0'),base=('#c9c0b8','#e8e8e4','#9fb4c8','#ff5a5a'),pyro=('#5a3224','#6b4a3a','#ff9a30','#ffd24a'),cryo=('#94bcd6','#cfe2ec','#7fdcff','#7ad4ff'))
 def zero(form='base'):
     sk,suit,vein,core=FORMS[form]; m=rig(Model('zero'+form)); S=Mat(sk,rough=.6); C=Mat(suit,kind='cloth',rough=.4); strap=Mat('#4a3a30',rough=.4); steel=Mat('#6e7580',kind='metal',rough=.4); G=Mat(core,glow=1,rough=.3); hot=form!='base'
     vg=.95 if hot else .0; vn=lambda n:(lambda p:p.veins(vein,n,vg))
@@ -94,6 +94,13 @@ def zero(form='base'):
         for x,h,r in ((-3,5,12),(0,8,0),(2.6,6,-14),(-1.6,6,8)): m.box('head',x-.9,31.5,-2+abs(x)*.6,1.8,h,1.8,Mat('#ff8a20',glow=1,rough=1,detail=on(all=lambda p:p.rect(0,0,p.w,max(1,p.h//3),'#ffe27a',1))),rot=(-16,20,r))
     if form=='cryo':
         for x,h,r in ((-3,5,18),(0,7,0),(3,5,-18)): m.box('head',x-.9,31,-1,1.8,h,1.8,Mat('#b9f0ff',kind='crystal',glow=.4),rot=(-16,20,r))
+    if form=='colossus': S2=Mat('#8a949e',kind='metal'); m.box('body',-4.8,18,-3.1,9.6,6,6.2,S2); m.box('head',-4.3,30.6,-5.3,8.6,2.4,8.6,S2); m.box('larm',-8.8,19.6,-2.9,5.4,4.8,5.8,S2,rot=(0,0,8)); m.box('rarm',3.4,20.6,-3.9,7.4,5,7.8,S2,rot=(0,0,-8)); m.box('body',-1.3,19.6,-3.8,2.6,2.6,1.2,G,rot=(0,0,45))
+    if form=='blinker':
+        for x,h,r in ((-3.4,7,24),(3.4,7,-24)): m.box('head',x-.8,30.6,-2,1.7,h,1.7,Mat('#2a1a48',kind='crystal'),rot=(-14,0,r)); 
+        for i in range(8): a=i*.8; m.box('body',math.cos(a)*9,12+i*2,math.sin(a)*8,1.6,1.6,1.6,Mat('#c060ff',kind='crystal',glow=.95),rot=(i*31,i*47,0),cen=True)
+    if form=='stormcaller':
+        for i in range(7): a=i*.9; m.box('head',math.cos(a)*3,34.4+i%2,math.sin(a)*3,4.4,2.8,4.4,Mat('#4a4f6a',rough=1.1),rot=(0,i*30,0),cen=True)
+        for s_ in (1,-1): path(m,'head',[(5*s_,33.6,-2),(7*s_,30.4,-3),(5.4*s_,28.6,-3.4),(8*s_,24.6,-4)],1.1,.6,Mat('#ffe04a',glow=1,rough=.1))
     m.pose(body=(7,0,0),head=(-3,10,0),rarm=(22,0,5),larm=(-10,0,-6),rleg=(-14,0,2),lleg=(12,0,-2)); return m
 FE=dict(hulking=('#75875a','#d8453a','#f2d84a'),frozen=('#a3c2d2','#6fdcff','#e6fbff'),burning=('#5d4a3c','#ff8b22','#ffd650'),unstable=('#75707e','#c45aff','#f3b0ff'),leeching=('#a08e8c','#a3121e','#ff4a4a'))
 def failed(kind):

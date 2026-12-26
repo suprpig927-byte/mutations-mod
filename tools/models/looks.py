@@ -17,7 +17,7 @@ def player(name,skin='#b98a68',shirt='#59616e',pants='#363a45',hair='#3a2a20',ey
     for b,x in (('rarm',4),('larm',-8)):
         m.box(b,x,12,-2,4,8,4,sk); m.box(b,x,18.6,-2,4,5.4,4,sh,inf=.15)
     for b,x in (('rleg',0),('lleg',-4)): m.box(b,x,0,-2,4,12,4,pt.but(detail=on(all=lambda p:(legD(p) if legD else None,p.rect(0,p.h-5,p.w,5,'#24262e') if p.f!='u' else None))))
-    m.pose(rarm=(14,0,5),larm=(-14,0,-5),rleg=(-10,0,1),lleg=(10,0,-1),head=(0,-6,0)); m.sk=sk; return m
+    m.pose(rarm=(14,0,5),larm=(-14,0,-5),rleg=(-10,0,1),lleg=(10,0,-1),head=(0,-6,0)); m.sk=sk; m.base=len(m.boxes); m.eye=(eye,iris,eg); return m
 def both(m,fn):
     n=len(m.boxes); fn(); m.mirror(n,SW)
 V=lambda c,n=1,g=.9:(lambda p:p.veins(c,n,g))
