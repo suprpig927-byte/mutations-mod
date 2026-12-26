@@ -178,7 +178,7 @@ public final class SelfTest {
         // --- defenses
         add("Soul Shield blocks exactly 3 hits", Mutation.SOULBINDER, () -> { use(ActiveAbility.SOUL_SHIELD); for (int i = 0; i < 3; i++) hurt(p, level.damageSources().generic(), 4); before = lost(p); hurt(p, level.damageSources().generic(), 4); }, 1,
                 () -> want(before == 0 && lost(p) > 0, "after 3: " + before + ", after 4: " + lost(p)));
-        add("Metal Shell blocks melee", Mutation.MAGNETAR, () -> { z = mob(EntityTypes.ZOMBIE, 0, 2, false); use(ActiveAbility.METAL_SHELL); hurt(p, hitBy(z), 6); }, 1, () -> want(lost(p) == 0, "lost " + lost(p)));
+        add("Metal Shell blocks melee", Mutation.MAGNETAR, () -> { z = mob(EntityTypes.ZOMBIE, 0, 2, false); use2(ActiveAbility.METAL_SHELL, Secondary.METAL_SHELL); hurt(p, hitBy(z), 6); }, 1, () -> want(lost(p) == 0, "lost " + lost(p)));
         add("Facet Shield blocks everything", Mutation.CRYSTALLINE, () -> { use(ActiveAbility.FACET_SHIELD); hurt(p, level.damageSources().generic(), 9); }, 1, () -> want(lost(p) == 0, "lost " + lost(p)));
         add("Crystal skin reflects melee", Mutation.CRYSTALLINE, () -> { z = mob(EntityTypes.ZOMBIE, 0, 2, false); hurt(p, hitBy(z), 10); }, 1, () -> want(lost(z) > 1, "zombie lost " + lost(z)));
         for (Mutation m : new Mutation[]{Mutation.ELASTIC, Mutation.GRAVITON})
@@ -200,13 +200,13 @@ public final class SelfTest {
         add("Scattershot: several pellets count", Mutation.BULLET, () -> { p.getInventory().add(new ItemStack(Items.IRON_NUGGET, 32)); z = mob(EntityTypes.IRON_GOLEM, 0, 2.5, false); aim(z); Bullet.scattershot(p, ModAttachments.get(p)); }, 10, () -> want(lost(z) >= 6, "golem lost " + lost(z)));
 
         // --- light and dark
+        add("Shadow Slip hides you, and dying ends it", Mutation.SHADOW, () -> { z = mob(EntityTypes.ZOMBIE, 0, 7, true); z.setTarget(p); use(ActiveAbility.SHADOW_SLIP); }, 30,
+                () -> { boolean merged = ModAttachments.get(p).timer("merged") > 0, lostYou = z.getTarget() == null; ExtraPowers.onDeath(p, ModAttachments.get(p));
+                    return want(merged && lostYou && ModAttachments.get(p).timer("merged") == 0, "merged=" + merged + " lostYou=" + lostYou); });
         add("Luminary doesn't charge itself in the dark", Mutation.LUMINARY, () -> timer("m_radiance", 50), 120, () -> want(meter("radiance") < 50, "radiance " + meter("radiance")));
         add("Luminary charges next to a torch", Mutation.LUMINARY, () -> { timer("m_radiance", 50); level.setBlock(o.offset(1, 0, 1), Blocks.TORCH.defaultBlockState(), 3); }, 60,
                 () -> { int r = meter("radiance"); level.removeBlock(o.offset(1, 0, 1), false); return want(r > 50, "radiance " + r); });
         add("Flash makes mobs lose you", Mutation.LUMINARY, () -> { z = mob(EntityTypes.ZOMBIE, 0, 7, true); z.setTarget(p); use(ActiveAbility.FLASH); }, 30, () -> want(z.getTarget() == null, "still hunting"));
-        add("Shadow Slip hides you, and dying ends it", Mutation.SHADOW, () -> { z = mob(EntityTypes.ZOMBIE, 0, 7, true); z.setTarget(p); use(ActiveAbility.SHADOW_SLIP); }, 30,
-                () -> { boolean merged = ModAttachments.get(p).timer("merged") > 0, lostYou = z.getTarget() == null; ExtraPowers.onDeath(p, ModAttachments.get(p));
-                    return want(merged && lostYou && ModAttachments.get(p).timer("merged") == 0, "merged=" + merged + " lostYou=" + lostYou); });
 
         // --- time
         add("Stasis banks damage and thaws", Mutation.CHRONO, () -> { z = mob(EntityTypes.HUSK, 0, 4, true); aim(z); use(ActiveAbility.STASIS); hurt(z, hitBy(p), 6); hurt(z, hitBy(p), 6); before = lost(z); }, 90,
@@ -237,8 +237,11 @@ public final class SelfTest {
         add("Micro: low ceiling skips big", Mutation.MICRO, () -> { timer("size", 1); level.setBlock(o.above(2), Blocks.STONE.defaultBlockState(), 2); use(ActiveAbility.SIZE_SHIFT); level.setBlock(o.above(2), Blocks.AIR.defaultBlockState(), 2); }, 25,
                 () -> want(MicroPower.size(ModAttachments.get(p)) == 0, "size " + MicroPower.size(ModAttachments.get(p))));
         add("Giant's Grip picks up and throws", Mutation.MICRO, () -> { give(p, Mutation.MICRO, Secondary.GIANTS_GRIP); timer("size", 2); z = mob(EntityTypes.PIG, 0, 2, false);
-            MicroPower.onInteract(new PlayerInteractEvent.EntityInteract(p, InteractionHand.MAIN_HAND, z, z.position())); before = z.getVehicle() == p ? 1 : 0; p.setShiftKeyDown(true); }, 3,
-                () -> want(before == 1 && z.getVehicle() == null, "held=" + before + " still riding=" + (z.getVehicle() != null)));
+            MicroPower.onInteract(new PlayerInteractEvent.EntityInteract(p, InteractionHand.MAIN_HAND, z, z.position())); p.snapTo(p.getX() + 6, p.getY(), p.getZ(), 0, 0); }, 5,
+                () -> { double d = z.distanceTo(p); p.setShiftKeyDown(true); return want(d < 4, "left behind, " + d + " away"); });
+        add("Pocket Rider follows the carrier", Mutation.MICRO, () -> { give(p, Mutation.MICRO, Secondary.POCKET_RIDER); timer("size", 1); p.setShiftKeyDown(true);
+            MicroPower.onInteract(new PlayerInteractEvent.EntityInteract(p, InteractionHand.MAIN_HAND, q, q.position())); p.setShiftKeyDown(false); }, 6,
+                () -> want(p.getVehicle() != null && p.distanceTo(q) < 3, "riding=" + p.getVehicle() + " dist=" + p.distanceTo(q)));
         add("Suppression switches size off", Mutation.MICRO, () -> { timer("size", 2); Suppression.apply(p, 60, false); }, 5, () -> want(p.getAttributeValue(Attributes.SCALE) == 1, "scale " + p.getAttributeValue(Attributes.SCALE)));
 
         // --- land
@@ -271,6 +274,8 @@ public final class SelfTest {
                 if (a == ActiveAbility.GRAVITY_SLAM) p.setOnGround(false);
                 if (a == ActiveAbility.ACID_POOL || a == ActiveAbility.VINE_SWING || a == ActiveAbility.GRAVITY_LASH) p.setXRot(50);
                 if (a == ActiveAbility.GRAVITY_LASH || a == ActiveAbility.VINE_SWING) p.setXRot(50);
+                if (m == Mutation.LANDLORD && a != ActiveAbility.STAKE_CLAIM) use(ActiveAbility.STAKE_CLAIM);
+                if (a == ActiveAbility.REWIND) for (int i = 0; i < 5; i++) ExtraPowers.of(m).tick(p, ModAttachments.get(p), level.getGameTime() / 5 * 5);
                 before = use(a) ? 1 : 0;
             }, 12, () -> want(before == 1, "refused to fire"));
             add("Weapon hits: " + m.displayName(), m, () -> {

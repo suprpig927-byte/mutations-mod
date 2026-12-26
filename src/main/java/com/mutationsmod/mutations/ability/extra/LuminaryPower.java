@@ -52,7 +52,9 @@ public class LuminaryPower implements ExtraPower {
         for (BlockPos q : BlockPos.betweenClosed(eye.offset(-6, -2, -6), eye.offset(6, 2, 6))) {
             int away = q.distManhattan(eye);
             int here = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, q);
-            if (here > GLOW - away + TRAIL && here - away > around) { around = here - away; from = q.immutable(); }
+            if (here <= GLOW - away + TRAIL) continue;
+            int reach = here - Math.min(away, q.distManhattan(p.blockPosition()));      // measured at the eyes or the feet
+            if (reach > around) { around = reach; from = q.immutable(); }
         }
         if (around > best) {     // and it has to actually reach us: a torch behind a wall doesn't count
             var hit = level.clip(new ClipContext(p.getEyePosition(), Vec3.atCenterOf(from), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));

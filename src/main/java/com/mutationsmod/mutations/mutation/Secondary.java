@@ -307,7 +307,7 @@ public enum Secondary {
     TINY_TERROR(MICRO, "Tiny Terror", "Tiny hits deal normal damage."),
     UNSEEN(MICRO, "Unseen", "While tiny, mobs can't spot you beyond 6 blocks."),
     HEAVYWEIGHT(MICRO, "Heavyweight", "While big, you're immune to knockback."),
-    POCKET_RIDER(MICRO, "Pocket Rider", "While tiny, sneak-right-click a player to ride on their shoulder."),
+    POCKET_RIDER(MICRO, "Pocket Rider", "While tiny, sneak-right-click a player to ride on their shoulder. Sneak to hop off."),
     QUICK_SHIFT(MICRO, "Quick Shift", "Size Shift cooldown halved."),
     GIANTS_GRIP(MICRO, "Giant's Grip", "While big, right-click a small mob with an empty hand to pick it up, then sneak to throw it."),
     ENLARGE_ALLY(MICRO, "Enlarge Ally", "Make the player you look at big for 20 seconds.", ActiveAbility.ENLARGE_ALLY),

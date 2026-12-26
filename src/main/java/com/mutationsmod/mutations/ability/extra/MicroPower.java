@@ -7,6 +7,9 @@ import com.mutationsmod.mutations.item.Catalysts;
 import com.mutationsmod.mutations.mutation.ActiveAbility;
 import com.mutationsmod.mutations.mutation.Mutation;
 import com.mutationsmod.mutations.mutation.Secondary;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -17,10 +20,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -49,9 +56,65 @@ public class MicroPower implements ExtraPower {
                 p.getX() + w, p.getY() + 1.8 * scale, p.getZ() + w));
     }
 
-    /** The game doesn't tell a player what's riding on them, so do it ourselves. */
-    private static void syncPassengers(ServerPlayer p) {
-        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(p));
+    // Minecraft refuses to let anything ride a player, so both of these move the rider along by hand.
+
+    /** Giant's Grip: the mob each big player is holding. */
+    private static final Map<UUID, Mob> HELD = new HashMap<>();
+
+    /** Pocket Rider: an invisible seat that follows the carrier's shoulder. {@code seat} is null until the rider lets go of sneak. */
+    private record Seat(ServerPlayer carrier, Entity seat, long since) {}
+    private static final Map<UUID, Seat> SEATS = new HashMap<>();
+
+    private static void carryHeld(ServerPlayer p) {
+        Mob m = HELD.get(p.getUUID());
+        if (m == null) return;
+        if (!m.isAlive() || m.level() != p.level()) { HELD.remove(p.getUUID()); return; }
+        m.resetFallDistance();
+        if (p.isShiftKeyDown()) {
+            HELD.remove(p.getUUID());
+            Powers.impulse(m, p.getLookAngle().scale(1.6).add(0, 0.4, 0), true);
+            Powers.sound(p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 0.7f);
+            return;
+        }
+        Vec3 hand = p.getEyePosition().add(p.getLookAngle().scale(1.8)).subtract(0, m.getBbHeight() * 0.5, 0);
+        m.setDeltaMovement(Vec3.ZERO);
+        m.teleportTo(hand.x, Math.max(hand.y, p.getY() + 0.1), hand.z);
+    }
+
+    private static void rideShoulder(ServerPlayer p, long now) {
+        Seat s = SEATS.get(p.getUUID());
+        if (s == null) return;
+        boolean gone = !s.carrier.isAlive() || s.carrier.level() != p.level() || size(ModAttachments.get(p)) != TINY;
+        if (s.seat == null) {                                      // sneaking also means "get off", so wait for it to end
+            if (gone || now - s.since > 60) { SEATS.remove(p.getUUID()); return; }
+            if (p.isShiftKeyDown()) return;
+            Entity seat = EntityTypes.BLOCK_DISPLAY.create((ServerLevel) p.level(), EntitySpawnReason.TRIGGERED);
+            if (seat == null) { SEATS.remove(p.getUUID()); return; }
+            seat.addTag(Minions.TAG);                              // never comes back from disk
+            Vec3 at = shoulder(s.carrier);
+            seat.snapTo(at.x, at.y, at.z, 0, 0);
+            p.level().addFreshEntity(seat);
+            p.startRiding(seat, true, false);
+            SEATS.put(p.getUUID(), new Seat(s.carrier, seat, now));
+            return;
+        }
+        if (gone || p.getVehicle() != s.seat) { dismount(p); return; }
+        Vec3 at = shoulder(s.carrier);
+        s.seat.teleportTo(at.x, at.y, at.z);
+        p.resetFallDistance();
+    }
+
+    private static Vec3 shoulder(ServerPlayer c) {
+        double yaw = Math.toRadians(c.yBodyRot);
+        double side = c.getBbWidth() * 0.55;
+        return c.position().add(Math.cos(yaw) * side, c.getBbHeight() * 0.8, Math.sin(yaw) * side);
+    }
+
+    private static void dismount(ServerPlayer p) {
+        Seat s = SEATS.remove(p.getUUID());
+        if (s == null || s.seat == null) return;
+        if (p.getVehicle() == s.seat) p.stopRiding();
+        s.seat.discard();
     }
 
     @Override
@@ -71,13 +134,8 @@ public class MicroPower implements ExtraPower {
         else sizeMods(p, "micro", 0, 0, 0, 0, 0);
         Powers.add(p, Attributes.KNOCKBACK_RESISTANCE, "heavyweight", (s == BIG && d.has(Secondary.HEAVYWEIGHT)) || giant ? 1 : 0);
         if ((s == BIG || giant) && !Catalysts.holding(p, Mutation.MICRO)) p.causeFoodExhaustion(0.01f);
-        if (p.getFirstPassenger() instanceof Mob held && Marks.has(held, "gripped") && p.isShiftKeyDown()) {
-            Marks.clear(held, "gripped");
-            held.stopRiding();
-            syncPassengers(p);
-            Powers.impulse(held, p.getLookAngle().scale(1.6).add(0, 0.4, 0), true);
-            Powers.sound(p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 0.7f);
-        }
+        carryHeld(p);
+        rideShoulder(p, now);
         if (giant && now % 10 == 0 && p.onGround() && p.getDeltaMovement().horizontalDistanceSqr() > 0.002) {
             ServerLevel level = (ServerLevel) p.level();
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(p.blockPosition().below())), p.getX(), p.getY(), p.getZ(), 30, 2, 0.1, 2, 0.2);
@@ -172,6 +230,8 @@ public class MicroPower implements ExtraPower {
 
     @Override
     public void reset(ServerPlayer p) {
+        HELD.remove(p.getUUID());
+        dismount(p);
         sizeMods(p, "micro", 0, 0, 0, 0, 0);
         Powers.add(p, Attributes.KNOCKBACK_RESISTANCE, "heavyweight", 0);
     }
@@ -182,14 +242,14 @@ public class MicroPower implements ExtraPower {
         MutationData d = ModAttachments.get(p);
         if (!d.has(Mutation.MICRO) || com.mutationsmod.mutations.ability.Suppression.active(d, p.level())) return;
         if (d.has(Secondary.POCKET_RIDER) && size(d) == TINY && p.isShiftKeyDown() && e.getTarget() instanceof Player other) {
-            p.startRiding(other, true, true);
-            if (other instanceof ServerPlayer carrier) syncPassengers(carrier);
+            if (other instanceof ServerPlayer carrier && !SEATS.containsKey(p.getUUID())) {
+                SEATS.put(p.getUUID(), new Seat(carrier, null, p.level().getGameTime()));
+                p.sendOverlayMessage(Component.literal("Let go of sneak to hop on. Sneak again to hop off.").withStyle(ChatFormatting.AQUA));
+            }
             e.setCanceled(true);
         } else if (d.has(Secondary.GIANTS_GRIP) && size(d) == BIG && p.getMainHandItem().isEmpty()) {
-            if (p.getPassengers().isEmpty() && e.getTarget() instanceof Mob m && m.getBbHeight() < 1.2f) {
-                m.startRiding(p, true, true);
-                Marks.set(m, "gripped", Long.MAX_VALUE, p.getId());
-                syncPassengers(p);
+            if (!HELD.containsKey(p.getUUID()) && e.getTarget() instanceof Mob m && m.getBbHeight() < 1.2f) {
+                HELD.put(p.getUUID(), m);
                 p.sendOverlayMessage(Component.literal("Sneak to throw it.").withStyle(ChatFormatting.AQUA));
                 e.setCanceled(true);
             }

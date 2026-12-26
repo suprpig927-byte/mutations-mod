@@ -39,7 +39,12 @@ public class VenomPower implements ExtraPower {
     }
 
     static void poison(ServerPlayer p, LivingEntity e, int ticks, int amp) {
-        e.addEffect(new MobEffectInstance(MobEffects.POISON, dur(p, ticks), amp));
+        // Undead can't be poisoned, so the venom rots them instead.
+        e.addEffect(new MobEffectInstance(Kit.isUndead(e) ? MobEffects.WITHER : MobEffects.POISON, dur(p, ticks), amp));
+    }
+
+    static boolean envenomed(LivingEntity e) {
+        return e.hasEffect(MobEffects.POISON) || Kit.isUndead(e) && e.hasEffect(MobEffects.WITHER);
     }
 
     @Override
@@ -52,7 +57,7 @@ public class VenomPower implements ExtraPower {
             Powers.effect(p, MobEffects.WEAKNESS, 40, 0);
         }
         if (d.has(Secondary.LETHAL_DOSE) && now % 40 == 0) {
-            for (LivingEntity e : Kit.foes(p, 16)) if (e.hasEffect(MobEffects.POISON) && e.getHealth() <= 1.5f) Powers.hurt(p, e, 2f);
+            for (LivingEntity e : Kit.foes(p, 16)) if (envenomed(e) && e.getHealth() <= 1.5f) Powers.hurt(p, e, 2f);
         }
     }
 
@@ -63,19 +68,19 @@ public class VenomPower implements ExtraPower {
 
     @Override
     public void onMelee(LivingIncomingDamageEvent e, ServerPlayer p, MutationData d, LivingEntity target) {
-        if (!target.hasEffect(MobEffects.POISON)) poison(p, target, 80, 0);
+        if (!envenomed(target)) poison(p, target, 80, 0);
     }
 
     @Override
     public void onHurt(LivingIncomingDamageEvent e, ServerPlayer p, MutationData d) {
         if (!(e.getSource().getEntity() instanceof LivingEntity att) || att == p) return;
-        if (d.has(Secondary.NEUROTOXIN) && att.hasEffect(MobEffects.POISON)) e.setAmount(e.getAmount() * 0.7f);
+        if (d.has(Secondary.NEUROTOXIN) && envenomed(att)) e.setAmount(e.getAmount() * 0.7f);
         if (d.has(Secondary.TOXIC_BLOOD) && e.getSource().getDirectEntity() == att) poison(p, att, 60, 0);
     }
 
     @Override
     public void onKill(ServerPlayer p, MutationData d, LivingEntity victim) {
-        if (d.has(Secondary.VENOM_FEAST) && victim.hasEffect(MobEffects.POISON)) {
+        if (d.has(Secondary.VENOM_FEAST) && envenomed(victim)) {
             p.getFoodData().setFoodLevel(Math.min(20, p.getFoodData().getFoodLevel() + 2));
         }
     }
@@ -170,7 +175,7 @@ public class VenomPower implements ExtraPower {
 
     @Override
     public void weaponHit(LivingIncomingDamageEvent e, ServerPlayer p, MutationData d, LivingEntity target) {
-        MobEffectInstance cur = target.getEffect(MobEffects.POISON);
+        MobEffectInstance cur = target.getEffect(Kit.isUndead(target) ? MobEffects.WITHER : MobEffects.POISON);
         int amp = cur == null ? 0 : Math.min(3, cur.getAmplifier() + 1);
         poison(p, target, 100, amp);
     }

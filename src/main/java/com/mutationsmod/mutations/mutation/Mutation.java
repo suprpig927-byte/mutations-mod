@@ -80,7 +80,7 @@ public enum Mutation {
             "Iron, chainmail and netherite armor weighs you down (-5% speed per piece), and lightning seeks you out in storms.",
             List.of(ActiveAbility.POLARITY_PULL, ActiveAbility.REPULSE, ActiveAbility.MAG_LIFT)),
     VENOM("Venom", 0xFF6FBF3A,
-            "Immune to poison. Your melee hits poison the target (Poison I, 4s).",
+            "Immune to poison. Your melee hits poison the target (Poison I, 4s). Undead can't be poisoned, so your venom withers them instead.",
             "Cold-blooded: in cold biomes and on snow you have Slowness I and Weakness I.",
             List.of(ActiveAbility.VENOM_SPIT, ActiveAbility.ACID_POOL, ActiveAbility.SHED_SKIN)),
     VERDANT("Verdant", 0xFF3FAF5F,
