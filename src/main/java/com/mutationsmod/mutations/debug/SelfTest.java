@@ -169,6 +169,7 @@ public final class SelfTest {
 
     private static void cases() {
         loreCases();
+        havenCases();
         // --- surviving
         add("Loophole pays off death", Mutation.TAX_MAN, () -> { give(p, Mutation.TAX_MAN, Secondary.LOOPHOLE); hurt(p, level.damageSources().generic(), 500); }, 1,
                 () -> want(p.isAlive() && p.getHealth() == 4f && meter("revenue") == 50, "alive=" + p.isAlive() + " hp=" + p.getHealth() + " revenue=" + meter("revenue")));
@@ -308,6 +309,56 @@ public final class SelfTest {
         var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, net.minecraft.resources.Identifier.withDefaultNamespace(id));
         return net.minecraft.world.item.enchantment.EnchantmentHelper.createBook(new net.minecraft.world.item.enchantment.EnchantmentInstance(
                 level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(key), lvl));
+    }
+
+    private static com.mutationsmod.mutations.entity.HavenMutant resident(com.mutationsmod.mutations.entity.HavenMutant.Role role, double x, double z) {
+        var h = com.mutationsmod.mutations.registry.ModContent.HAVEN_MUTANT.get().create(level, EntitySpawnReason.COMMAND);
+        h.snapTo(o.getX() + 0.5 + x, o.getY(), o.getZ() + 0.5 + z, 180, 0);
+        h.setup(role, Mutation.CRYO, o);
+        level.addFreshEntity(h);
+        return h;
+    }
+
+    /** The Haven's people, their jobs, and the blueprints the structures are built from. */
+    private static void havenCases() {
+        var H = ModAttachments.HAVEN;
+        var ROLE = com.mutationsmod.mutations.entity.HavenMutant.Role.values();
+        Mutation M = Mutation.CRYO;
+        for (String n : List.of("haven", "prison", "crater", "gene_lab")) {
+            add("Blueprint " + n + " loads", M, () -> { }, 1, () -> { var b = com.mutationsmod.mutations.world.Blueprint.get(n); return want(b.palette.size() > 20 && !b.markers.isEmpty(), "palette " + b.palette.size()); });
+        }
+        add("Specimen tanks have a color for every mutation", M, () -> { }, 1, () -> want(com.mutationsmod.mutations.block.SpecimenChamberBlock.VARIANT.getPossibleValues().contains(Mutation.values().length), "too few"));
+        add("Elder hands out a job and takes it in", M, () -> { p.setData(H, com.mutationsmod.mutations.data.HavenData.EMPTY); z = resident(com.mutationsmod.mutations.entity.HavenMutant.Role.ELDER, 0, 2); }, 2, () -> {
+            var in = InteractionHand.MAIN_HAND;
+            ((Mob) z).interact(p, in, net.minecraft.world.phys.Vec3.ZERO);
+            boolean given = p.getData(H).quest() == 0;
+            p.getInventory().add(new ItemStack(com.mutationsmod.mutations.registry.ModContent.MUTAGEN_CRYSTAL.get(), 12));
+            ((Mob) z).interact(p, in, net.minecraft.world.phys.Vec3.ZERO);
+            int left = p.getInventory().countItem(com.mutationsmod.mutations.registry.ModContent.MUTAGEN_CRYSTAL.get()), em = p.getInventory().countItem(Items.EMERALD);
+            z.discard();
+            return want(given && left == 0 && em == 14 && p.getData(H).done() == 1, "given " + given + " left " + left + " emeralds " + em + " " + p.getData(H)); });
+        add("Kills count towards the Elder's job", M, () -> { p.setData(H, new com.mutationsmod.mutations.data.HavenData(1, 0, 1, java.util.Map.of())); z = mob(com.mutationsmod.mutations.registry.ModContent.FAILED_EXPERIMENT.get(), 0, 3, false); }, 2,
+                () -> { z.hurtServer(level, hitBy(p), 1000f); return want(p.getData(H).progress() == 1, "" + p.getData(H)); });
+        add("Every job in the list can be finished and paid", M, () -> { }, 1, () -> { int paid = 0;
+            for (int i = 0; i < com.mutationsmod.mutations.entity.HavenQuests.ALL.size(); i++) {
+                p.getInventory().clearContent();
+                p.setData(H, new com.mutationsmod.mutations.data.HavenData(i, 99, i, java.util.Map.of()));
+                for (ItemStack s : List.of(new ItemStack(com.mutationsmod.mutations.registry.ModContent.MUTAGEN_CRYSTAL.get(), 12), new ItemStack(Items.BREAD, 16), new ItemStack(com.mutationsmod.mutations.registry.ModContent.NULLITE_SHARD.get(), 3), new ItemStack(Items.WRITTEN_BOOK))) p.getInventory().add(s);
+                com.mutationsmod.mutations.entity.HavenQuests.talk(p);
+                if (p.getData(H).done() == i + 1) paid++;
+            }
+            p.getInventory().clearContent(); return want(paid == 7, "paid " + paid); });
+        add("Healer mends you, once a minute", M, () -> { p.setData(H, com.mutationsmod.mutations.data.HavenData.EMPTY); z = resident(com.mutationsmod.mutations.entity.HavenMutant.Role.HEALER, 0, 2); }, 2, () -> { p.setHealth(4);
+            ((Mob) z).interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO); float hp = p.getHealth(); boolean used = !p.getData(H).ready("heal", level.getGameTime(), 1200); z.discard(); return want(hp == p.getMaxHealth() && used, "hp " + hp); });
+        add("Trainer sells one lesson a day", M, () -> { p.setData(H, com.mutationsmod.mutations.data.HavenData.EMPTY); z = resident(com.mutationsmod.mutations.entity.HavenMutant.Role.TRAINER, 0, 2); }, 2, () -> { p.getInventory().add(new ItemStack(Items.EMERALD, 30)); int lv = ModAttachments.get(p).level();
+            for (int i = 0; i < 2; i++) ((Mob) z).interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO); int em = p.getInventory().countItem(Items.EMERALD); z.discard(); return want(em == 18 && ModAttachments.get(p).level() == lv + 1, "emeralds " + em + " level " + lv + "->" + ModAttachments.get(p).level()); });
+        add("Kids share candy", M, () -> { p.setData(H, com.mutationsmod.mutations.data.HavenData.EMPTY); z = resident(com.mutationsmod.mutations.entity.HavenMutant.Role.MUTANT_KIDS, 0, 2); }, 2, () -> { for (int i = 0; i < 2; i++) ((Mob) z).interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+            int n = p.getInventory().countItem(com.mutationsmod.mutations.registry.ModContent.CRYSTAL_CANDY.get()); boolean small = z.getBbHeight() < 1.4; z.discard(); return want(n == 2 && small, "candy " + n + " height ok " + small); });
+        add("Haven Guard fights monsters", M, () -> { z = mob(EntityTypes.HUSK, 3, 4, true); before = resident(com.mutationsmod.mutations.entity.HavenMutant.Role.HAVEN_GUARD, -2, 4).getId(); }, 100, () -> { var g = level.getEntity((int) before); if (g != null) g.discard(); return want(lost(z) > 4 || !z.isAlive(), "lost " + lost(z)); });
+        for (var r : List.of(ROLE)) {
+            if (r == com.mutationsmod.mutations.entity.HavenMutant.Role.ELDER || r.ordinal() >= com.mutationsmod.mutations.entity.HavenMutant.Role.HAVEN_GUARD.ordinal() || r == com.mutationsmod.mutations.entity.HavenMutant.Role.CARTOGRAPHER) continue;
+            add(r.title() + " has things to sell", M, () -> { z = resident(r, 0, 3); }, 2, () -> { int n = ((com.mutationsmod.mutations.entity.HavenMutant) z).getOffers().size(); z.discard(); return want(n >= 2, "offers " + n); });
+        }
     }
 
     private static void loreCases() {

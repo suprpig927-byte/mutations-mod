@@ -30,6 +30,14 @@ public final class ResearchNotes {
             {"Incident Log", "Security",
                     "Containment failure in the specimen hall. Subjects 7 through 19 are loose. The ones that didn't take have turned... wrong.",
                     "Evacuating to the surface. Seal the vault. Do NOT open the tanks."},
+            {"Standing Orders", "The Warden-Director",
+                    "Three rings of cells, one tower, one eye. The field on the tower roof keeps them ordinary. If it breaks, lock the rings and send for me.",
+                    "Nobody opens the west gate. It answers to my keycard and to nothing else. I have seen what is behind it."},
+            {"Drill Log", "Site foreman",
+                    "Bit number nine is gone. The rock split clean in two and the inside is glowing. Half the crew have headaches. The other half say they feel strong.",
+                    "We were told to leave the camp standing and walk away. So we did."},
+            {"A Note in the Margin", "Unsigned",
+                    "They moved the ones who could hide their gift first. An old woman with antlers met them at the hill. 'Look for the mossy rock,' she said, 'and go down.'"},
     };
 
     private static String[] forMutation(Mutation m) {
@@ -158,5 +166,13 @@ public final class ResearchNotes {
     /** A random general note about the meteor and the experiments. */
     public static ItemStack randomGeneral(RandomSource rnd) {
         return fromArray(GENERAL[rnd.nextInt(GENERAL.length)]);
+    }
+
+    /** The book in the Elder's hall. */
+    public static ItemStack elderBook() {
+        return book("How the Haven Began", "The Elder",
+                "We came down here with nothing: eleven of us, one lantern, and a cook who could not cook.",
+                "The tree was already growing. It drinks the same crystal that changed us. As long as it glows, nothing from outside can find this place.",
+                "Everyone here has work to do, and so do you, if you will stay a while. Come and talk to me. There is always something the Haven needs.");
     }
 }

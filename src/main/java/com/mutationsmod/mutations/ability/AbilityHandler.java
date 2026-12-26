@@ -270,6 +270,7 @@ public final class AbilityHandler {
             com.mutationsmod.mutations.ability.extra.ExtraPowers.onDeath(p, ModAttachments.get(p));
         }
 
+        com.mutationsmod.mutations.entity.HavenQuests.onKill(victim, event.getSource().getEntity() instanceof ServerPlayer kp ? kp : null);
         if (event.getSource().getEntity() instanceof ServerPlayer killer && killer != victim) {
             MutationData k = ModAttachments.get(killer);
             Mastery.addXp(killer, Mastery.xpForKill(victim.getMaxHealth(),

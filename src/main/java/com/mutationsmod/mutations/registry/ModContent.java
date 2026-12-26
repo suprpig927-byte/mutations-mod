@@ -3,6 +3,7 @@ package com.mutationsmod.mutations.registry;
 import com.mutationsmod.mutations.MutationsMod;
 import com.mutationsmod.mutations.block.GeneSplicerBlock;
 import com.mutationsmod.mutations.item.MasteryTomeItem;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -101,6 +102,40 @@ public final class ModContent {
             p -> p.mapColor(MapColor.COLOR_GREEN).forceSolidOn().noOcclusion().sound(SoundType.AMETHYST_CLUSTER)
                     .strength(2.5f).requiresCorrectToolForDrops().lightLevel(s -> 9).pushReaction(PushReaction.POPPED));
 
+    // ---- decoration found in our structures ----
+    private static DeferredBlock<Block> glow(String name, MapColor color) {
+        return BLOCKS.registerSimpleBlock(name, p -> p.mapColor(color).strength(0.6f).sound(SoundType.GLASS).lightLevel(s -> 14));
+    }
+    private static DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Small> small(String name, MapColor color, int light, double r, double h) {
+        return BLOCKS.registerBlock(name, p -> new com.mutationsmod.mutations.block.DecoBlocks.Small(p, Block.box(8 - r, 0, 8 - r, 8 + r, h, 8 + r)),
+                p -> p.mapColor(color).instabreak().noCollision().noOcclusion().sound(SoundType.FUNGUS).lightLevel(s -> light).pushReaction(PushReaction.POPPED));
+    }
+    private static DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Facing> monitorBlock(String name) {
+        return BLOCKS.registerBlock(name, com.mutationsmod.mutations.block.DecoBlocks.Facing::new,
+                p -> p.mapColor(MapColor.METAL).strength(2f).sound(SoundType.METAL).lightLevel(s -> 7));
+    }
+    public static final DeferredBlock<Block> TEAL_GLOW_PANEL = glow("teal_glow_panel", MapColor.COLOR_CYAN);
+    public static final DeferredBlock<Block> WHITE_GLOW_PANEL = glow("white_glow_panel", MapColor.SNOW);
+    public static final DeferredBlock<Block> RED_GLOW_PANEL = glow("red_glow_panel", MapColor.COLOR_RED);
+    public static final DeferredBlock<Block> AMBER_GLOW_PANEL = glow("amber_glow_panel", MapColor.COLOR_ORANGE);
+    public static final DeferredBlock<Block> PURPLE_GLOW_PANEL = glow("purple_glow_panel", MapColor.COLOR_PURPLE);
+    public static final DeferredBlock<Block> GREEN_GLOW_PANEL = glow("green_glow_panel", MapColor.COLOR_LIGHT_GREEN);
+    public static final DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Facing> MONITOR = monitorBlock("monitor");
+    public static final DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Facing> AMBER_MONITOR = monitorBlock("amber_monitor");
+    public static final DeferredBlock<Block> HEART_CRYSTAL = BLOCKS.registerSimpleBlock("heart_crystal",
+            p -> p.mapColor(MapColor.COLOR_CYAN).strength(1.5f).sound(SoundType.AMETHYST).lightLevel(s -> 13));
+    public static final DeferredBlock<Block> IRRADIATED_METEORITE = BLOCKS.registerSimpleBlock("irradiated_meteorite",
+            p -> p.mapColor(MapColor.COLOR_BLACK).strength(5f, 9f).requiresCorrectToolForDrops().sound(SoundType.ANCIENT_DEBRIS).lightLevel(s -> 8));
+    public static final DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Small> GLOWCAP_PINK = small("glowcap_pink", MapColor.COLOR_PINK, 10, 5.5, 14);
+    public static final DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Small> GLOWCAP_TEAL = small("glowcap_teal", MapColor.COLOR_CYAN, 10, 5.5, 14);
+    public static final DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Small> GLOWCAP_GOLD = small("glowcap_gold", MapColor.COLOR_YELLOW, 10, 5.5, 14);
+    public static final DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Small> HEART_VINE = small("heart_vine", MapColor.COLOR_CYAN, 8, 2, 16);
+    public static final DeferredBlock<com.mutationsmod.mutations.block.DecoBlocks.Facing> TANK_SPECIMEN = BLOCKS.registerBlock("tank_specimen",
+            com.mutationsmod.mutations.block.DecoBlocks.Facing::new,
+            p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.5f).noCollision().noOcclusion().sound(SoundType.SLIME_BLOCK).lightLevel(s -> 9));
+    public static final List<DeferredBlock<? extends Block>> DECO = List.of(TEAL_GLOW_PANEL, WHITE_GLOW_PANEL, RED_GLOW_PANEL, AMBER_GLOW_PANEL, PURPLE_GLOW_PANEL,
+            GREEN_GLOW_PANEL, MONITOR, AMBER_MONITOR, HEART_CRYSTAL, IRRADIATED_METEORITE, GLOWCAP_PINK, GLOWCAP_TEAL, GLOWCAP_GOLD, HEART_VINE, TANK_SPECIMEN);
+
     // ---------------------------------------------------------------- effects
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<MobEffect, SuppressedEffect> SUPPRESSED =
@@ -176,6 +211,7 @@ public final class ModContent {
     public static final DeferredItem<Item> CRYSTAL_CANDY = ITEMS.registerSimpleItem("crystal_candy", p -> p.food(food(2, 0.3f)));
     public static final DeferredItem<Item> SMOKED_BLINDFISH = ITEMS.registerSimpleItem("smoked_blindfish", p -> p.food(food(6, 0.8f)));
 
+    public static final List<DeferredItem<BlockItem>> DECO_ITEMS = DECO.stream().map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final DeferredItem<BlockItem> MUTAGEN_ORE_ITEM = ITEMS.registerSimpleBlockItem("mutagen_ore", MUTAGEN_ORE);
     public static final DeferredItem<BlockItem> DEEPSLATE_MUTAGEN_ORE_ITEM = ITEMS.registerSimpleBlockItem("deepslate_mutagen_ore", DEEPSLATE_MUTAGEN_ORE);
     public static final DeferredItem<BlockItem> MUTAGEN_CRYSTAL_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("mutagen_crystal_block", MUTAGEN_CRYSTAL_BLOCK);
@@ -253,6 +289,7 @@ public final class ModContent {
                 out.accept(SPECIMEN_CHAMBER_ITEM.get());
                 out.accept(INHIBITOR_FIELD_ITEM.get());
                 out.accept(PSI_BEACON_ITEM.get());
+                for (var d : DECO_ITEMS) out.accept(d.get());
                 out.accept(INHIBITOR_COLLAR.get());
                 out.accept(CONTAINMENT_HELMET.get());
                 out.accept(CONTAINMENT_CHESTPLATE.get());

@@ -123,5 +123,20 @@
   "entity.mutations.mutant_shot": "Mutant Shot",
   "key.mutations.toggle_look": "Hide or Show Mutation Look",
   "item.mutations.spellquill": "Spellquill",
-  "item.mutations.first_page": "The First Page"
+  "item.mutations.first_page": "The First Page",
+  "block.mutations.teal_glow_panel": "Teal Glow Panel",
+  "block.mutations.white_glow_panel": "Warm Glow Panel",
+  "block.mutations.red_glow_panel": "Red Glow Panel",
+  "block.mutations.amber_glow_panel": "Amber Glow Panel",
+  "block.mutations.purple_glow_panel": "Purple Glow Panel",
+  "block.mutations.green_glow_panel": "Green Glow Panel",
+  "block.mutations.monitor": "Monitor",
+  "block.mutations.amber_monitor": "Amber Monitor",
+  "block.mutations.heart_crystal": "Heart Crystal",
+  "block.mutations.irradiated_meteorite": "Irradiated Meteorite",
+  "block.mutations.glowcap_pink": "Pink Glowcap",
+  "block.mutations.glowcap_teal": "Teal Glowcap",
+  "block.mutations.glowcap_gold": "Golden Glowcap",
+  "block.mutations.heart_vine": "Heart Vine",
+  "block.mutations.tank_specimen": "Tank Specimen"
 }

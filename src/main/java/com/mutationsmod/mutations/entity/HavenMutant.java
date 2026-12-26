@@ -13,6 +13,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
@@ -52,10 +53,25 @@ import org.jspecify.annotations.Nullable;
 /** A mutant living in the hidden Haven. Trades depend on their role; Keepers guard one mutation's Catalyst. */
 public class HavenMutant extends AbstractVillager {
     public enum Role {
-        QUARTERMASTER, ARCHIVIST, KEEPER, CARTOGRAPHER, COOK;
+        QUARTERMASTER, ARCHIVIST, KEEPER, CARTOGRAPHER, COOK, ELDER, GENE_SMITH, HEALER, BEAST_HANDLER, HAVEN_GUARD, TRAINER, MUTANT_KIDS;
         public static Role byId(int i) { return values()[Math.floorMod(i, values().length)]; }
         public String id() { return name().toLowerCase(); }
-        public String title() { return name().charAt(0) + name().substring(1).toLowerCase(); }
+        public String title() {
+            return switch (this) {
+                case QUARTERMASTER -> "Haven Quartermaster";
+                case ARCHIVIST -> "Haven Archivist";
+                case CARTOGRAPHER -> "Haven Cartographer";
+                case COOK -> "Haven Cook";
+                case ELDER -> "The Elder";
+                case GENE_SMITH -> "Gene-Smith";
+                case HEALER -> "Haven Healer";
+                case BEAST_HANDLER -> "Beast Handler";
+                case HAVEN_GUARD -> "Haven Guard";
+                case TRAINER -> "Haven Trainer";
+                case MUTANT_KIDS -> "Mutant Kid";
+                default -> "Keeper";
+            };
+        }
     }
 
     private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(HavenMutant.class, EntityDataSerializers.INT);
@@ -69,7 +85,8 @@ public class HavenMutant extends AbstractVillager {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 30.0).add(Attributes.MOVEMENT_SPEED, 0.5).add(Attributes.FOLLOW_RANGE, 16.0);
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 30.0).add(Attributes.MOVEMENT_SPEED, 0.5).add(Attributes.FOLLOW_RANGE, 16.0)
+                .add(Attributes.ATTACK_DAMAGE, 7.0).add(Attributes.ARMOR, 0.0);
     }
 
     @Override
@@ -85,9 +102,15 @@ public class HavenMutant extends AbstractVillager {
     public void setup(Role role, Mutation mutation, BlockPos home) {
         this.entityData.set(ROLE, role.ordinal());
         this.entityData.set(MUTATION, mutation.ordinal());
-        setHomeTo(home, 6);
+        setHomeTo(home, role == Role.HAVEN_GUARD ? 16 : role == Role.MUTANT_KIDS ? 12 : 6);
+        if (role == Role.MUTANT_KIDS) getAttribute(Attributes.SCALE).setBaseValue(0.62);
+        if (role == Role.HAVEN_GUARD) {
+            getAttribute(Attributes.MAX_HEALTH).setBaseValue(80);
+            getAttribute(Attributes.ARMOR).setBaseValue(12);
+            setHealth(80);
+        }
         setPersistenceRequired();
-        setCustomName(Component.literal(role == Role.KEEPER ? mutation.displayName() + " Keeper" : "Haven " + role.title())
+        setCustomName(Component.literal(role == Role.KEEPER ? mutation.displayName() + " Keeper" : role.title())
                 .withStyle(role == Role.KEEPER ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GREEN));
         setCustomNameVisible(false);
     }
@@ -96,7 +119,19 @@ public class HavenMutant extends AbstractVillager {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
-        this.goalSelector.addGoal(1, new PanicGoal(this, 0.5));
+        this.goalSelector.addGoal(1, new PanicGoal(this, 0.5) {
+            @Override
+            public boolean canUse() { return role() != Role.HAVEN_GUARD && super.canUse(); }
+        });
+        this.goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, 0.7, true));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.55, 0.2f) {        // children run about
+            @Override
+            public boolean canUse() { return role() == Role.MUTANT_KIDS && super.canUse(); }
+        });
+        this.targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.monster.Monster.class, true) {
+            @Override
+            public boolean canUse() { return role() == Role.HAVEN_GUARD && super.canUse(); }
+        });
         this.goalSelector.addGoal(1, new LookAtTradingPlayerGoal(this));
         this.goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.35));
         this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.3));
@@ -107,6 +142,7 @@ public class HavenMutant extends AbstractVillager {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (this.isAlive() && !this.isTrading()) {
+            if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND && talk(sp)) return InteractionResult.SUCCESS_SERVER;
             if (!this.level().isClientSide()) {
                 if (this.getOffers().isEmpty()) return InteractionResult.CONSUME;
                 this.setTradingPlayer(player);
@@ -115,6 +151,69 @@ public class HavenMutant extends AbstractVillager {
             return InteractionResult.SUCCESS_SERVER;
         }
         return super.mobInteract(player, hand);
+    }
+
+    private static final String[] KID_LINES = {"I can make my antennae glow. Want to see?", "You smell like outside!", "Tag! You're it!",
+            "The Elder says the tree sings at night.", "I'm going to be a Colossus when I grow up.", "Did you bring candy?"};
+    private static final String[] GUARD_LINES = {"All quiet. Keep it that way.", "Mind the river. Nim fell in twice today.",
+            "Nothing gets down that stair without my say-so.", "You did well to find us. Most walk right past the rock."};
+
+    /** What people do besides trade. Returns true if that was the whole conversation. */
+    private boolean talk(ServerPlayer p) {
+        ServerLevel level = (ServerLevel) level();
+        long now = level.getGameTime();
+        var d = p.getData(com.mutationsmod.mutations.ModAttachments.HAVEN);
+        switch (role()) {
+            case ELDER -> { HavenQuests.talk(p); return true; }
+            case HAVEN_GUARD -> { say(p, GUARD_LINES[random.nextInt(GUARD_LINES.length)]); return true; }
+            case MUTANT_KIDS -> {
+                say(p, KID_LINES[random.nextInt(KID_LINES.length)]);
+                if (d.ready("candy", now, 24000)) {
+                    p.setData(com.mutationsmod.mutations.ModAttachments.HAVEN, d.used("candy", now));
+                    ItemStack candy = new ItemStack(ModContent.CRYSTAL_CANDY.get(), 2);
+                    if (!p.getInventory().add(candy)) p.drop(candy, false);
+                    say(p, "Here. Don't tell the Cook.");
+                }
+                playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 1.6f);
+                return true;
+            }
+            case HEALER -> {
+                boolean bad = p.getActiveEffects().stream().anyMatch(e -> !e.getEffect().value().isBeneficial());
+                if ((p.getHealth() >= p.getMaxHealth() && !bad) || !d.ready("heal", now, 1200)) return false;
+                p.setData(com.mutationsmod.mutations.ModAttachments.HAVEN, d.used("heal", now));
+                for (var e : new java.util.ArrayList<>(p.getActiveEffects())) if (!e.getEffect().value().isBeneficial()) p.removeEffect(e.getEffect());
+                p.heal(p.getMaxHealth());
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1, p.getZ(), 24, 0.5, 0.8, 0.5, 0.1);
+                level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1.2f);
+                say(p, "Hold still. There. Good as new.");
+                return true;
+            }
+            case TRAINER -> {
+                var data = com.mutationsmod.mutations.ModAttachments.get(p);
+                if (data.mutations().isEmpty()) { say(p, "No gift, no lesson. Come back when you have one."); return true; }
+                if (!d.ready("train", now, 24000)) { say(p, "Rest. Sore muscles learn nothing. Tomorrow."); return true; }
+                if (p.getInventory().countItem(Items.EMERALD) < TRAINING_COST && !p.isCreative()) {
+                    say(p, "A lesson is " + TRAINING_COST + " emeralds. I have to eat too.");
+                    return true;
+                }
+                if (!p.isCreative()) p.getInventory().clearOrCountMatchingItems(i -> i.is(Items.EMERALD), TRAINING_COST, p.inventoryMenu.getCraftSlots());
+                p.setData(com.mutationsmod.mutations.ModAttachments.HAVEN, d.used("train", now));
+                int xp = com.mutationsmod.mutations.mastery.Mastery.xpToNext(data.level());
+                com.mutationsmod.mutations.mastery.Mastery.addXp(p, xp);
+                swing(InteractionHand.MAIN_HAND);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, p.getX(), p.getY() + 1, p.getZ(), 20, 0.4, 0.6, 0.4, 0.2);
+                playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1f, 1f);
+                say(p, "Again! Better! (+" + xp + " mastery XP)");
+                return true;
+            }
+            default -> { return false; }
+        }
+    }
+
+    public static final int TRAINING_COST = 12;
+
+    private void say(ServerPlayer p, String line) {
+        p.sendSystemMessage(Component.literal(getDisplayName().getString() + ": ").withStyle(ChatFormatting.AQUA).append(Component.literal(line).withStyle(ChatFormatting.WHITE)));
     }
 
     private static MerchantOffer sell(ItemStack result, ItemCost a, @Nullable ItemCost b, int maxUses) {
@@ -157,6 +256,31 @@ public class HavenMutant extends AbstractVillager {
                 o.add(sell(new ItemStack(ModContent.SMOKED_BLINDFISH.get(), 2), em(2), null, 12));
                 o.add(sell(new ItemStack(Items.EMERALD), new ItemCost(Items.BROWN_MUSHROOM, 12), null, 16));
             }
+            case GENE_SMITH -> {
+                for (var w : com.mutationsmod.mutations.registry.ModWeapons.ALL) {
+                    if (com.mutationsmod.mutations.registry.ModWeapons.owner(w.get()) == mutation()) { o.add(sell(new ItemStack(w.get()), em(40), crystals(12), 1)); break; }
+                }
+                o.add(sell(new ItemStack(ModContent.MUTAGEN_INGOT.get(), 2), em(10), null, 12));
+                o.add(sell(new ItemStack(ModContent.CONTAINMENT_HELMET.get()), em(18), new ItemCost(ModContent.MUTAGEN_INGOT.get(), 2), 2));
+                o.add(sell(new ItemStack(ModContent.CONTAINMENT_BOOTS.get()), em(18), new ItemCost(ModContent.MUTAGEN_INGOT.get(), 2), 2));
+                o.add(sell(new ItemStack(Items.EMERALD), new ItemCost(Items.IRON_INGOT, 5), null, 16));
+            }
+            case HEALER -> {
+                o.add(sell(net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.STRONG_HEALING), em(4), null, 8));
+                o.add(sell(net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.SPLASH_POTION, net.minecraft.world.item.alchemy.Potions.REGENERATION), em(6), null, 6));
+                o.add(sell(new ItemStack(Items.GOLDEN_APPLE), em(12), null, 4));
+                o.add(sell(new ItemStack(Items.MILK_BUCKET), em(2), new ItemCost(Items.BUCKET), 8));
+                o.add(sell(new ItemStack(Items.EMERALD), new ItemCost(Items.GLISTERING_MELON_SLICE, 3), null, 12));
+            }
+            case BEAST_HANDLER -> {
+                o.add(sell(new ItemStack(Items.WOLF_SPAWN_EGG), em(14), new ItemCost(Items.BONE, 8), 3));
+                o.add(sell(new ItemStack(Items.WOLF_ARMOR), em(16), null, 3));
+                o.add(sell(new ItemStack(Items.SADDLE), em(8), null, 3));
+                o.add(sell(new ItemStack(Items.NAME_TAG), em(10), null, 4));
+                o.add(sell(new ItemStack(Items.LEAD, 2), em(3), null, 8));
+                o.add(sell(new ItemStack(Items.EMERALD), new ItemCost(Items.BEEF, 10), null, 16));
+            }
+            default -> { }
         }
     }
 

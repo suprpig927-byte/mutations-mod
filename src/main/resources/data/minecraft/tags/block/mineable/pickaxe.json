@@ -9,6 +9,17 @@
     "mutations:meteorite",
     "mutations:specimen_chamber",
     "mutations:inhibitor_field",
-    "mutations:psi_beacon"
+    "mutations:psi_beacon",
+    "mutations:teal_glow_panel",
+    "mutations:white_glow_panel",
+    "mutations:red_glow_panel",
+    "mutations:amber_glow_panel",
+    "mutations:purple_glow_panel",
+    "mutations:green_glow_panel",
+    "mutations:monitor",
+    "mutations:amber_monitor",
+    "mutations:heart_crystal",
+    "mutations:irradiated_meteorite",
+    "mutations:tank_specimen"
   ]
 }

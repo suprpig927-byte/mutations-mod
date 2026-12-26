@@ -45,26 +45,19 @@ public final class MutationCommand {
         dispatcher.register(Commands.literal("mutation")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 
-                .then(Commands.literal("crater").executes(ctx -> {
-                    var src = ctx.getSource();
-                    var level = src.getLevel();
-                    var pos = net.minecraft.core.BlockPos.containing(src.getPosition());
-                    int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1;
-                    com.mutationsmod.mutations.world.MeteorCraterFeature.placeAt(level, level.getRandom(), new net.minecraft.core.BlockPos(pos.getX(), y, pos.getZ()), net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE);
-                    src.sendSuccess(() -> Component.literal("A meteor strikes!"), true);
-                    return 1;
-                }))
-
-                .then(Commands.literal("lab").then(mutationArg().executes(ctx -> {
-                    var src = ctx.getSource();
-                    var level = src.getLevel();
-                    Mutation m = mutation(ctx);
-                    var pos = net.minecraft.core.BlockPos.containing(src.getPosition());
-                    int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1;
-                    com.mutationsmod.mutations.world.GeneLabFeature.build(level, level.getRandom(), new net.minecraft.core.BlockPos(pos.getX(), y, pos.getZ()), m);
-                    src.sendSuccess(() -> Component.literal("Built a " + m.displayName() + " Gene Lab (surface y " + y + ")."), true);
-                    return 1;
-                })))
+                .then(Commands.literal("crater").executes(ctx -> place(ctx.getSource(), "crater", null, -1, "A meteor strikes!"))
+                        .then(Commands.argument("turn", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3)).executes(ctx -> place(ctx.getSource(), "crater", null,
+                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "turn"), "A meteor strikes!"))))
+                .then(Commands.literal("lab").then(mutationArg().executes(ctx -> place(ctx.getSource(), "gene_lab", mutation(ctx), -1,
+                        "Built a " + mutation(ctx).displayName() + " Gene Lab."))
+                        .then(Commands.argument("turn", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3)).executes(ctx -> place(ctx.getSource(), "gene_lab",
+                                mutation(ctx), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "turn"), "Built a " + mutation(ctx).displayName() + " Gene Lab.")))))
+                .then(Commands.literal("haven").executes(ctx -> place(ctx.getSource(), "haven", null, -1, "A hidden Haven appears beneath you."))
+                        .then(Commands.argument("turn", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3)).executes(ctx -> place(ctx.getSource(), "haven", null,
+                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "turn"), "A hidden Haven appears beneath you."))))
+                .then(Commands.literal("prison").executes(ctx -> place(ctx.getSource(), "prison", null, -1, "The Containment Prison rises."))
+                        .then(Commands.argument("turn", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3)).executes(ctx -> place(ctx.getSource(), "prison", null,
+                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "turn"), "The Containment Prison rises."))))
 
                 // Debug: dump a box of blocks to the server log (used for automated previews).
                 .then(Commands.literal("dump").then(Commands.argument("from", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
@@ -82,26 +75,6 @@ public final class MutationCommand {
                             com.mutationsmod.mutations.MutationsMod.LOGGER.info(out.toString());
                             return 1;
                         }))))
-
-                .then(Commands.literal("haven").executes(ctx -> {
-                    var src = ctx.getSource();
-                    var level = src.getLevel();
-                    var pos = net.minecraft.core.BlockPos.containing(src.getPosition());
-                    int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1;
-                    com.mutationsmod.mutations.world.HavenBuilder.build(level, level.getRandom().nextLong(), new net.minecraft.core.BlockPos(pos.getX(), y, pos.getZ()));
-                    src.sendSuccess(() -> Component.literal("Built a Mutant Haven (surface y " + y + ")."), true);
-                    return 1;
-                }))
-
-                .then(Commands.literal("prison").executes(ctx -> {
-                    var src = ctx.getSource();
-                    var level = src.getLevel();
-                    var pos = net.minecraft.core.BlockPos.containing(src.getPosition());
-                    int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1;
-                    com.mutationsmod.mutations.world.PrisonBuilder.build(level, level.getRandom().nextLong(), new net.minecraft.core.BlockPos(pos.getX(), y, pos.getZ()));
-                    src.sendSuccess(() -> Component.literal("Built a Containment Prison (surface y " + y + ")."), true);
-                    return 1;
-                }))
 
                 .then(Commands.literal("list")
                         .executes(ctx -> list(ctx.getSource()))
@@ -404,6 +377,18 @@ public final class MutationCommand {
                 + d.statPoints() + " unspent points"), false);
         src.sendSuccess(() -> Component.literal("Stats: " + stats), false);
         if (!cds.isEmpty()) src.sendSuccess(() -> Component.literal("Abilities: " + cds), false);
+        return 1;
+    }
+
+    /** Builds one of our structures on the ground here. */
+    private static int place(CommandSourceStack src, String blueprint, Mutation theme, int turn, String said) {
+        var level = src.getLevel();
+        var rnd = level.getRandom();
+        var pos = net.minecraft.core.BlockPos.containing(src.getPosition());
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) - 1;
+        com.mutationsmod.mutations.world.Blueprint.get(blueprint).place(level, pos.atY(y), turn < 0 ? rnd.nextInt(4) : turn,
+                theme != null ? theme : Mutation.values()[rnd.nextInt(Mutation.values().length)], rnd.nextLong());
+        src.sendSuccess(() -> Component.literal(said), true);
         return 1;
     }
 }

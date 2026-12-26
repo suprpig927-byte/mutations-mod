@@ -19,6 +19,13 @@ public final class ModAttachments {
                     .sync(MutationData.STREAM_CODEC)
                     .build());
 
+    /** What a player has done for the Haven (server only, kept through death). */
+    public static final Supplier<AttachmentType<com.mutationsmod.mutations.data.HavenData>> HAVEN = ATTACHMENT_TYPES.register("haven",
+            () -> AttachmentType.builder(() -> com.mutationsmod.mutations.data.HavenData.EMPTY)
+                    .serialize(com.mutationsmod.mutations.data.HavenData.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     private ModAttachments() {}
 
     public static MutationData get(Player player) {

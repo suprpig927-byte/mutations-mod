@@ -1,6 +1,7 @@
 {
-  "type": "mutations:meteor_crater",
-  "biomes": "#minecraft:is_overworld",
-  "spawn_overrides": {},
-  "step": "surface_structures"
+ "type": "mutations:meteor_crater",
+ "biomes": "#minecraft:is_overworld",
+ "spawn_overrides": {},
+ "step": "vegetal_decoration",
+ "terrain_adaptation": "beard_thin"
 }

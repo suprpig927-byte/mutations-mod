@@ -1,0 +1,7 @@
+{
+ "variants": {
+  "": {
+   "model": "mutations:block/red_glow_panel"
+  }
+ }
+}

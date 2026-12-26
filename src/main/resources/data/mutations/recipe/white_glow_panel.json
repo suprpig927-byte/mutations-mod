@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "key": {
+  "G": "minecraft:glass",
+  "D": "minecraft:white_dye",
+  "S": "minecraft:glowstone"
+ },
+ "pattern": [
+  "GDG",
+  "DSD",
+  "GDG"
+ ],
+ "result": {
+  "id": "mutations:white_glow_panel",
+  "count": 8
+ }
+}

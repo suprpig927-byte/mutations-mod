@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "key": {
+  "I": "minecraft:iron_ingot",
+  "G": "minecraft:glass_pane",
+  "P": "mutations:teal_glow_panel",
+  "R": "minecraft:redstone"
+ },
+ "pattern": [
+  "III",
+  "GPR",
+  "III"
+ ],
+ "result": {
+  "id": "mutations:monitor",
+  "count": 1
+ }
+}

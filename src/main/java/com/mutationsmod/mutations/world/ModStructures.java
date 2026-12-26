@@ -10,18 +10,25 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Our structures (so /locate and explorer maps work). Each is a single procedural piece; see BuilderPiece.
+ * Our structures (so /locate and explorer maps work). Each one is a single {@link Blueprint}, turned a random way,
+ * on land that the game levels for it.
  */
 public final class ModStructures {
     private ModStructures() {}
@@ -29,132 +36,151 @@ public final class ModStructures {
     public static final DeferredRegister<StructureType<?>> TYPES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MutationsMod.MODID);
     public static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MutationsMod.MODID);
 
-    // ------------------------------------------------------------------ shared helpers
+    /** Places to try, as offsets from the chunk's middle: big builds need a decent patch of land. */
+    private static final int[][] TRIES = {{0, 0}, {28, 0}, {-28, 0}, {0, 28}, {0, -28}, {28, 28}, {-28, -28}, {28, -28}, {-28, 28}};
 
-    /** Surface block (top solid/liquid) at the chunk's middle, or empty if it's water or too steep. */
-    static Optional<BlockPos> dryFlatCenter(Structure.GenerationContext ctx, int maxSlope) {
-        ChunkPos cp = ctx.chunkPos();
-        int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
-        var gen = ctx.chunkGenerator();
-        int surface = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-        int floor = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
-        if (floor < surface || surface <= gen.getSeaLevel()) return Optional.empty();       // water / at sea level
-        int lo = surface, hi = surface;
-        for (int[] o : new int[][]{{-8, -8}, {8, -8}, {-8, 8}, {8, 8}}) {
-            int h = gen.getFirstOccupiedHeight(x + o[0], z + o[1], Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-            lo = Math.min(lo, h); hi = Math.max(hi, h);
+    // ------------------------------------------------------------------ the structure
+
+    private abstract static class Built extends Structure {
+        private final String blueprint;
+        private final int maxSlope;
+        private final boolean level;         // smooth the land under the whole footprint
+
+        Built(StructureSettings s, String blueprint, int maxSlope, boolean level) {
+            super(s);
+            this.blueprint = blueprint;
+            this.maxSlope = maxSlope;
+            this.level = level;
         }
-        if (hi - lo > maxSlope) return Optional.empty();
-        return Optional.of(new BlockPos(x, surface - 1, z));
+
+        @Override
+        protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+            ChunkPos cp = ctx.chunkPos();
+            RandomSource rnd = ctx.random();
+            int rot = rnd.nextInt(4), theme = rnd.nextInt(Mutation.values().length);
+            long seed = rnd.nextLong();
+            Blueprint bp = Blueprint.get(blueprint);
+            for (int[] t : TRIES) {
+                BlockPos at = new BlockPos(cp.getMiddleBlockX() + t[0], 0, cp.getMiddleBlockZ() + t[1]);
+                int y = land(ctx, bp.groundBox(at, rot));
+                if (y == Integer.MIN_VALUE) continue;
+                BlockPos o = at.atY(y);
+                return Optional.of(new GenerationStub(o, b -> b.addPiece(new Piece(pieceType(), blueprint, o, rot, theme, seed, level))));
+            }
+            return Optional.empty();
+        }
+
+        /** The height of the ground here, or MIN_VALUE if it's under water or too steep. */
+        private int land(GenerationContext ctx, BoundingBox b) {
+            var gen = ctx.chunkGenerator();
+            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE, sum = 0;
+            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+                int x = b.minX() + (b.maxX() - b.minX()) * i / 2, z = b.minZ() + (b.maxZ() - b.minZ()) * j / 2;
+                int top = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+                int floor = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
+                if (floor < top || top <= gen.getSeaLevel()) return Integer.MIN_VALUE;
+                lo = Math.min(lo, top); hi = Math.max(hi, top); sum += top;
+                if (hi - lo > maxSlope) return Integer.MIN_VALUE;
+            }
+            return Math.round(sum / 9f) - 1;
+        }
+
+        abstract StructurePieceType pieceType();
     }
 
-    static BoundingBox box(BlockPos c, int x0, int y0, int z0, int x1, int y1, int z1) {
-        return new BoundingBox(c.getX() + x0, c.getY() + y0, c.getZ() + z0, c.getX() + x1, c.getY() + y1, c.getZ() + z1);
-    }
-
-    // ------------------------------------------------------------------ Gene Lab
-
-    public static class GeneLab extends Structure {
+    public static class GeneLab extends Built {
         public static final MapCodec<GeneLab> CODEC = simpleCodec(GeneLab::new);
-        public GeneLab(StructureSettings s) { super(s); }
-
-        @Override
-        protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-            return dryFlatCenter(ctx, 6).map(c -> new GenerationStub(c, b -> b.addPiece(new GeneLabPiece(c,
-                    ctx.random().nextInt(Mutation.values().length), ctx.random().nextLong()))));
-        }
-
-        @Override
-        public StructureType<?> type() { return GENE_LAB.get(); }
+        public GeneLab(StructureSettings s) { super(s, "gene_lab", 14, true); }
+        @Override StructurePieceType pieceType() { return GENE_LAB_PIECE.get(); }
+        @Override public StructureType<?> type() { return GENE_LAB.get(); }
     }
 
-    public static class GeneLabPiece extends BuilderPiece {
-        public GeneLabPiece(BlockPos c, int variant, long seed) { super(GENE_LAB_PIECE.get(), c, variant, seed, box(c, -14, -11, -17, 8, 9, 6)); }
-        public GeneLabPiece(CompoundTag tag) { super(GENE_LAB_PIECE.get(), tag); }
-
-        @Override
-        protected void build(WorldGenLevel level, RandomSource rnd, BlockPos center, int variant) {
-            GeneLabFeature.build(level, rnd, center, Mutation.values()[Math.floorMod(variant, Mutation.values().length)]);
-        }
-    }
-
-    // ------------------------------------------------------------------ Meteor Crater
-
-    public static class MeteorCrater extends Structure {
+    public static class MeteorCrater extends Built {
         public static final MapCodec<MeteorCrater> CODEC = simpleCodec(MeteorCrater::new);
-        public MeteorCrater(StructureSettings s) { super(s); }
-
-        @Override
-        protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-            return dryFlatCenter(ctx, 10).map(c -> new GenerationStub(c, b -> b.addPiece(new CraterPiece(c, 0, ctx.random().nextLong()))));
-        }
-
-        @Override
-        public StructureType<?> type() { return METEOR_CRATER.get(); }
+        public MeteorCrater(StructureSettings s) { super(s, "crater", 16, true); }
+        @Override StructurePieceType pieceType() { return CRATER_PIECE.get(); }
+        @Override public StructureType<?> type() { return METEOR_CRATER.get(); }
     }
 
-    public static class CraterPiece extends BuilderPiece {
-        public CraterPiece(BlockPos c, int variant, long seed) { super(CRATER_PIECE.get(), c, variant, seed, box(c, -21, -12, -21, 21, 6, 21)); }
-        public CraterPiece(CompoundTag tag) { super(CRATER_PIECE.get(), tag); }
-
-        @Override
-        protected void build(WorldGenLevel level, RandomSource rnd, BlockPos center, int variant) {
-            MeteorCraterFeature.placeAt(level, rnd, center, Heightmap.Types.WORLD_SURFACE_WG);
-        }
-    }
-
-    // ------------------------------------------------------------------ Mutant Haven
-
-    public static class Haven extends Structure {
+    public static class Haven extends Built {
         public static final MapCodec<Haven> CODEC = simpleCodec(Haven::new);
-        public Haven(StructureSettings s) { super(s); }
-
-        @Override
-        protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-            return dryFlatCenter(ctx, 14).map(c -> new GenerationStub(c, b -> b.addPiece(new HavenPiece(c, 0, ctx.random().nextLong()))));
-        }
-
-        @Override
-        public StructureType<?> type() { return HAVEN.get(); }
+        public Haven(StructureSettings s) { super(s, "haven", 6, false); }
+        @Override StructurePieceType pieceType() { return HAVEN_PIECE.get(); }
+        @Override public StructureType<?> type() { return HAVEN.get(); }
     }
 
-    public static class HavenPiece extends BuilderPiece {
-        public HavenPiece(BlockPos c, int variant, long seed) {
-            super(HAVEN_PIECE.get(), c, variant, seed, box(c, -22, -HavenBuilder.DEPTH - 3, -19, 22, 6, 19));
-        }
-        public HavenPiece(CompoundTag tag) { super(HAVEN_PIECE.get(), tag); }
-
-        @Override
-        protected void build(WorldGenLevel level, RandomSource rnd, BlockPos center, int variant) {
-            HavenBuilder.build(level, seed, center);
-        }
-    }
-
-    // ------------------------------------------------------------------ Containment Prison
-
-    public static class Prison extends Structure {
+    public static class Prison extends Built {
         public static final MapCodec<Prison> CODEC = simpleCodec(Prison::new);
-        public Prison(StructureSettings s) { super(s); }
-
-        @Override
-        protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-            return dryFlatCenter(ctx, 6).map(c -> new GenerationStub(c, b -> b.addPiece(new PrisonPiece(c, 0, ctx.random().nextLong()))));
-        }
-
-        @Override
-        public StructureType<?> type() { return PRISON.get(); }
+        public Prison(StructureSettings s) { super(s, "prison", 14, true); }
+        @Override StructurePieceType pieceType() { return PRISON_PIECE.get(); }
+        @Override public StructureType<?> type() { return PRISON.get(); }
     }
 
-    public static class PrisonPiece extends BuilderPiece {
-        public PrisonPiece(BlockPos c, int variant, long seed) {
-            super(PRISON_PIECE.get(), c, variant, seed, box(c, -7, PrisonBuilder.F2 - 2, -13, 93, 15, 13));
+    // ------------------------------------------------------------------ the piece
+
+    public static class Piece extends StructurePiece implements PieceBeardifierModifier {
+        private final String blueprint;
+        private final BlockPos origin;
+        private final int rot, theme;
+        private final long seed;
+        private final boolean level;
+
+        Piece(StructurePieceType type, String blueprint, BlockPos origin, int rot, int theme, long seed, boolean level) {
+            super(type, 0, Blueprint.get(blueprint).box(origin, rot));
+            this.blueprint = blueprint;
+            this.origin = origin;
+            this.rot = rot;
+            this.theme = theme;
+            this.seed = seed;
+            this.level = level;
         }
-        public PrisonPiece(CompoundTag tag) { super(PRISON_PIECE.get(), tag); }
+
+        Piece(StructurePieceType type, CompoundTag tag) {
+            super(type, tag);
+            this.blueprint = tag.getStringOr("Blueprint", "");       // empty: started by a version before 0.22, leave it be
+            this.origin = new BlockPos(tag.getIntOr("OX", 0), tag.getIntOr("OY", 0), tag.getIntOr("OZ", 0));
+            this.rot = tag.getIntOr("Turn", 0);
+            this.theme = tag.getIntOr("Theme", 0);
+            this.seed = tag.getLongOr("Seed", 0L);
+            this.level = tag.getIntOr("Level", 0) == 1;
+        }
 
         @Override
-        protected void build(WorldGenLevel level, RandomSource rnd, BlockPos center, int variant) {
-            PrisonBuilder.build(level, seed, center);
+        protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+            tag.putString("Blueprint", blueprint);
+            tag.putInt("OX", origin.getX());
+            tag.putInt("OY", origin.getY());
+            tag.putInt("OZ", origin.getZ());
+            tag.putInt("Turn", rot);
+            tag.putInt("Theme", theme);
+            tag.putLong("Seed", seed);
+            tag.putInt("Level", level ? 1 : 0);
         }
+
+        @Override
+        public void postProcess(WorldGenLevel world, StructureManager structures, ChunkGenerator generator, RandomSource random,
+                                BoundingBox chunkBB, ChunkPos chunkPos, BlockPos referencePos) {
+            if (blueprint.isEmpty()) return;
+            Clip.begin(chunkBB);
+            try {
+                Blueprint.get(blueprint).place(world, origin, rot, Mutation.values()[Math.floorMod(theme, Mutation.values().length)], seed);
+            } finally {
+                Clip.end();
+            }
+        }
+
+        @Override
+        public BoundingBox getBeardifierBox() {
+            return level && !blueprint.isEmpty() ? Blueprint.get(blueprint).groundBox(origin, rot) : getBoundingBox();
+        }
+
+        @Override
+        public TerrainAdjustment getTerrainAdjustment() {
+            return level && !blueprint.isEmpty() ? TerrainAdjustment.BEARD_THIN : TerrainAdjustment.NONE;
+        }
+
+        @Override
+        public int getGroundLevelDelta() { return 1; }
     }
 
     // ------------------------------------------------------------------ registration
@@ -163,18 +189,21 @@ public final class ModStructures {
         return TYPES.register(name, () -> () -> codec);
     }
 
-    private static DeferredHolder<StructurePieceType, StructurePieceType> piece(String name, Function<CompoundTag, BuilderPiece> loader) {
-        return PIECES.register(name, () -> (StructurePieceType.ContextlessType) loader::apply);
+    private static DeferredHolder<StructurePieceType, StructurePieceType> piece(String name) {
+        return PIECES.register(name, () -> new StructurePieceType.ContextlessType() {
+            @Override
+            public StructurePiece load(CompoundTag tag) { return new Piece(this, tag); }
+        });
     }
 
     public static final DeferredHolder<StructureType<?>, StructureType<GeneLab>> GENE_LAB = type("gene_lab", GeneLab.CODEC);
     public static final DeferredHolder<StructureType<?>, StructureType<MeteorCrater>> METEOR_CRATER = type("meteor_crater", MeteorCrater.CODEC);
     public static final DeferredHolder<StructureType<?>, StructureType<Haven>> HAVEN = type("mutant_haven", Haven.CODEC);
     public static final DeferredHolder<StructureType<?>, StructureType<Prison>> PRISON = type("containment_prison", Prison.CODEC);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> PRISON_PIECE = piece("containment_prison", PrisonPiece::new);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> HAVEN_PIECE = piece("mutant_haven", HavenPiece::new);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> GENE_LAB_PIECE = piece("gene_lab", GeneLabPiece::new);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> CRATER_PIECE = piece("meteor_crater", CraterPiece::new);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> PRISON_PIECE = piece("containment_prison");
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> HAVEN_PIECE = piece("mutant_haven");
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> GENE_LAB_PIECE = piece("gene_lab");
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> CRATER_PIECE = piece("meteor_crater");
 
     public static void register(IEventBus bus) {
         TYPES.register(bus);
