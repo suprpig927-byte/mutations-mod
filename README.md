@@ -1,42 +1,25 @@
-# Mutations — v0.20.0 (NeoForge, Minecraft 26.3)
+# Mutations — v0.21.0 (NeoForge, Minecraft 26.3)
 
 Every player is born with a random, permanent mutation. Use your powers to earn mastery XP,
 level up, spend stat points, and evolve secondary mutations.
 See **DESIGN.md** for every mutation, ability and secondary.
 
-## New in v0.20.0: the enhancement update
+## New in v0.21.0: new looks and the Lore Keeper
 
-**Powers that didn't work and now do**
-- **Earthshaper:** Tremorsense. Mobs moving on the ground within 16 blocks glow for you.
-- **Graviton:** hold sneak in mid-air to hover for up to 3 seconds.
-- **Chrono:** Fast Forward grows crops near you.
-- **Micro:** Giant's Grip (sneak to throw) and Pocket Rider.
-- **Tax Man:** Loophole really saves you. Before, it took the 50 Revenue and you died anyway.
-- **Luminary:** your own glow no longer charges your Radiance, so darkness is a real weakness.
-- **Blinding a mob** makes it lose track of anything more than 3 blocks away (bosses resist).
-- **Venom** withers undead, who are immune to poison.
-- **Verdant** really does grow crops 3x faster. Pollinator and Prime Real Estate are faster too.
-- **Shard Volley, Feather Volley and Scattershot:** every projectile that hits deals its damage. Shards and pellets do a little less each to balance it.
-
-**Safer worlds and servers**
-- Snuffed lights, frozen terrain, crystal domes and other temporary blocks are always put back, even if the server stops or the area unloads.
-- Mobs frozen by Stasis or Time Stop can't stay frozen forever.
-- Two players with Thornmail or crystal skin no longer hurt each other in an endless loop.
-- Soulbinder can't raise bosses or creepers, and summoned allies drop no loot.
-
-**Nicer to play**
-- Your abilities don't hurt your own pets, mount or summoned allies.
-- Micro won't grow into a low ceiling, and being big in a tight spot doesn't suffocate you.
-- Landlord rent waits until you're near your land instead of being lost while you're away.
-- Dying while merged in the shadows no longer leaves you merged when you respawn.
+- **New mutation: Lore Keeper.** Enchant books, learn every enchantment you read, and cast all 43 of them as spells on
+  yourself, on others or on the world. See below.
+- **Detailed 3D models** for the bosses, Failed Experiments and Haven traders.
+- **Mutation looks:** 25 mutations now change how you look, with 3D parts and glowing eyes over your own skin. They're always
+  on (Colossus, Pyro and Host only in their powered-up form). Press **H** to hide or show yours for everyone.
+- **3D weapons:** every mutation weapon and the Shock Baton has a new model and icon.
 
 ## What's in this version
 
-- **All 32 base mutations:** Regenerator, Kinetic Mind, Stormcaller, Phaser, Cryo, Blinker,
+- **All 33 base mutations:** Regenerator, Kinetic Mind, Stormcaller, Phaser, Cryo, Blinker,
   Colossus, Siren, Absorber, Chameleon, Pyro, Host, Bullet, Fierce Wings, and (new in v0.19) Shadow, Radiation,
   Luminary, Magnetar, Venom, Verdant, Earthshaper, Beastcaller, Chrono, Swarm, Graviton, Tidecaller, Crystalline,
-  Elastic, Soulbinder, Micro, Tax Man and Landlord.
-- **256 secondary mutations** (8 per base). At mastery levels **10, 25 and 50** you're offered
+  Elastic, Soulbinder, Micro, Tax Man and Landlord, and (new in v0.21) Lore Keeper.
+- **264 secondary mutations** (8 per base). At mastery levels **10, 25 and 50** you're offered
   3 random ones from your base's list and pick one.
 - **Stats:** Strength, Vitality, Agility, Endurance, Luck, Mutation. +3 points per mastery level,
   no caps. **Respec** refunds everything for 30 Minecraft XP levels.
@@ -52,6 +35,7 @@ See **DESIGN.md** for every mutation, ability and secondary.
 | R, V, G, B, N, K | Ability 1–6 (base abilities first, then secondary ones, in order) |
 | U / J | Phaser speed tier up / down |
 | Z | Omega ultimate (mastery level 75+) |
+| H | Hide or show your mutation's look |
 
 Other controls:
 - **Rainwalker / Flame Flight:** double-tap jump to take off (Flame Flight launches you automatically), hold forward to fly where you look.
@@ -161,6 +145,7 @@ Each base mutation has a Catalyst, found in the vault of that mutation's Gene La
 | Micro | Size Crystal | Instant size shifts, and being big costs no extra hunger |
 | Tax Man | Golden Ledger | Collect twice as much Revenue, and keep half of it when you die |
 | Landlord | Golden Deed | Own up to 6 chunks, and rent is doubled |
+| Lore Keeper | The First Page | Hold 200 Ink, and your spells act one level higher |
 
 ## Abandoned Gene Labs
 
@@ -285,6 +270,7 @@ Every recipe uses Mutagen Ingots (M), Mutagen Crystals (C), sticks (S) and one t
 | Micro | **Scale Hammer** | Grows with you: quicker but weaker while tiny, crushing while big. | Iron Block |
 | Tax Man | **Gavel of Collections** | Hits sometimes knock gold nuggets out of the target. Right-click: 10 Revenue for a slam that stuns mobs around you (5s cooldown). | Gold Block |
 | Landlord | **Master Key** | Hits deal 50% more on your Property. Right-click: your next hit evicts the mob (5s cooldown). | Tripwire Hook |
+| Lore Keeper | **Spellquill** | Hits give back 5 Ink. Right-click the ground: write your open spell as a rune that goes off when a mob steps on it. | Feather |
 
 ## Bullet
 
@@ -329,3 +315,14 @@ Eighteen new base mutations. Each has 3 actives, an Omega ultimate, 8 secondarie
 - **Tax Man** earns Revenue from kills and spends it on Garnish and Bribe. Iron golems hate you and villagers charge more.
 - **Landlord** claims up to 3 Overworld chunks with Stake Claim. On your Property you're strong, trespassers glow, and every 10 minutes you collect rent (emeralds per villager, gold nuggets per animal). Far from it you're homesick.
 - **Chrono's** Time Stop freezes every mob within 32 blocks for 5 seconds. Damage dealt to frozen mobs lands all at once when time restarts.
+
+## Lore Keeper
+
+You start with Protection, Flame and Efficiency, all at level I.
+
+- **Learn spells:** hold a plain book and use **Inscribe** (5 levels) for a random enchanted book, or **sneak + right-click** any enchanted book to study it. Studying uses the book up. Spells are kept for good.
+- **Choose a spell:** tap **Turn the Page** for the next one (sneak for the last one), or **hold** it to open the Grimoire.
+- **Cast it:** aim at a mob or player, aim at a block to change the world, or sneak to cast on yourself.
+- **Ink:** spells cost 10 to 40. It refills by 1 a second, and faster from XP. Higher levels are stronger and cost more.
+- Attack spells leave your pets alone, and only hurt players where PvP is on. Ice, water, walls and vanished blocks go back to normal; tunnels, harvests and holes are permanent.
+- Enchantments from other mods work too: casting one lends it to the item you or your target is holding for a minute.

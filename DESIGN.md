@@ -593,3 +593,23 @@ Generated from the code: every base mutation, its abilities, and its secondary m
 | Remote Landlord | The homesick downside is gone. |
 | [A] Return Home | Teleport to the center of your nearest chunk. (300s cooldown) |
 | [A] Hire Help | Two iron golem groundskeepers guard you for 60 seconds. (180s cooldown) |
+
+## Lore Keeper
+- **Upside:** You enchant books with no table or lapis, learn every enchantment you read, and cast them as spells on yourself, on others, or on the world.
+- **Downside:** You're paper-thin: 3 fewer hearts, and being on fire burns away your Ink.
+- **[A] Cast Spell** (1.5s): Cast the open page of your Grimoire. Aim at a mob or player, aim at a block, or sneak for yourself. Costs 10 to 40 Ink.
+- **[A] Turn the Page** (none): Tap for your next spell, or hold to open the Grimoire and choose.
+- **[A] Inscribe** (30s): Hold a plain book and spend 5 levels: it becomes a random enchanted book, and you learn its spell.
+- **Ω The Endless Library** (Omega ultimate): For 20 seconds spells cost no Ink, and each cast hits every enemy or helps every ally within 16 blocks.
+
+| Secondary | Effect |
+|---|---|
+| Speed Reader | Cast Spell cooldown halved. |
+| Fireproof Binding | Fire no longer burns your Ink. |
+| Deep Pockets | Hold 50 more Ink. |
+| Footnotes | Spells on yourself or allies last twice as long. |
+| Rare Editions | Inscribe can write treasure enchantments like Mending and Frost Walker, but never curses. |
+| Overdue | Mobs you kill with a spell drop double XP. |
+| [A] Combine Pages | Cast your last two spells at once for the Ink of one. (20s cooldown) |
+| [A] Copy | Hold a plain book to copy a spell you know into it, at level I. (300s cooldown) |
+

@@ -52,6 +52,8 @@ jobs:
                   if k == "wait": time.sleep(float(v))
                   elif k == "key": sh("xdotool", "key", "--delay", "120", v); time.sleep(.6)
                   elif k == "hold": sh("xdotool", "keydown", v); time.sleep(1.2); sh("xdotool", "keyup", v)
+                  elif k == "down": sh("xdotool", "keydown", v); time.sleep(.4)
+                  elif k == "up": sh("xdotool", "keyup", v); time.sleep(.3)
                   elif k == "click": sh("xdotool", "click", v); time.sleep(.5)
                   elif k == "shot": time.sleep(1); sh("import", "-window", "root", f"shots/{v}.png")
                   else:
