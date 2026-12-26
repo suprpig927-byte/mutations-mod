@@ -66,13 +66,13 @@ public class CrystallinePower implements ExtraPower {
         boolean mace = src.getWeaponItem() != null && src.getWeaponItem().is(Items.MACE);
         if (!gem(p) && (src.is(DamageTypeTags.IS_EXPLOSION) || src.is(DamageTypes.FALL) || mace)) e.setAmount(e.getAmount() * 1.5f);
         if (src.getEntity() instanceof LivingEntity att && att != p && src.getDirectEntity() == att) {
-            Powers.hurt(p, att, e.getAmount() * (gem(p) ? 0.35f : 0.2f));
+            Powers.reflect(p, att, e.getAmount() * (gem(p) ? 0.35f : 0.2f));
         }
     }
 
     static MutantShot shard(ServerPlayer p, MutationData d, float dmg) {
         float mult = d.has(Secondary.RESONANCE_SHARDS) ? 1.5f : 1f;
-        return new MutantShot(p.level(), p, new ItemStack(Items.AMETHYST_SHARD), dmg * mult * Powers.power(d), 1, 0.01f, null);
+        return new MutantShot(p.level(), p, new ItemStack(Items.AMETHYST_SHARD), dmg * mult * Powers.power(d), 1, 0.01f, null).stacking();
     }
 
     @Override
@@ -81,7 +81,7 @@ public class CrystallinePower implements ExtraPower {
         switch (a) {
             case SHARD_VOLLEY -> {
                 for (int i = 0; i < 6; i++) {
-                    MutantShot s = shard(p, d, 4f);
+                    MutantShot s = shard(p, d, 3f);
                     s.shootFromRotation(p, p.getXRot() + (p.getRandom().nextFloat() - 0.5f) * 6, p.getYRot() + (i - 2.5f) * 6f, 0, 2.0f, 0.5f);
                     level.addFreshEntity(s);
                 }

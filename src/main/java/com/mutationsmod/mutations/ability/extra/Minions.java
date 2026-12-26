@@ -122,6 +122,12 @@ public final class Minions {
         else if (src instanceof Player p && isMinion(e.getEntity()) && p.getUUID().equals(ownerOf(e.getEntity()))) e.setCanceled(true);
     }
 
+    /** Server stopping: summoned allies don't get saved with the world. */
+    public static void clear() {
+        for (Minion m : List.copyOf(MINIONS.values())) m.mob.discard();
+        MINIONS.clear();
+    }
+
     public static void forget(ServerPlayer owner) {
         for (Mob m : of(owner)) {
             MINIONS.remove(m.getUUID());

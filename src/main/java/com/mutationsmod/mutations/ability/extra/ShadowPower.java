@@ -166,7 +166,7 @@ public class ShadowPower implements ExtraPower {
             }
             case GRASPING_SHADOWS -> {
                 Vec3 at = Kit.lookPoint(p, 24);
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(6), e -> e != p && e.isAlive())) {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(6), e -> e != p && e.isAlive() && !Powers.friendly(p, e))) {
                     Kit.root(e, 60);
                     level.sendParticles(ParticleTypes.SQUID_INK, e.getX(), e.getY() + 0.3, e.getZ(), 15, 0.3, 0.3, 0.3, 0.02);
                 }
@@ -202,6 +202,12 @@ public class ShadowPower implements ExtraPower {
     public void weaponHit(LivingIncomingDamageEvent e, ServerPlayer p, MutationData d, LivingEntity target) {
         target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
         if (light(p) <= 7) e.setAmount(e.getAmount() * 1.4f);
+    }
+
+    /** Dying drops you out of the shadows: you don't respawn merged. */
+    @Override
+    public void onDeath(ServerPlayer p, MutationData d) {
+        ModAttachments.set(p, ModAttachments.get(p).withTimer("merged", 0).withTimer("eclipse", 0));
     }
 
     @Override

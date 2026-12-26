@@ -30,6 +30,7 @@ public class MutantShot extends ThrowableItemProjectile {
     private int pierce;
     private float gravity = 0.03f;
     private int life;
+    private boolean stacking;
     private BiConsumer<MutantShot, LivingEntity> onHit;
     private final Set<Integer> hit = new HashSet<>();
 
@@ -43,6 +44,12 @@ public class MutantShot extends ThrowableItemProjectile {
         this.pierce = pierce;
         this.gravity = gravity;
         this.onHit = onHit;
+    }
+
+    /** Every shot of a volley deals its damage, even when several land at once. */
+    public MutantShot stacking() {
+        stacking = true;
+        return this;
     }
 
     @Override
@@ -70,7 +77,7 @@ public class MutantShot extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult result) {
         if (!(level() instanceof ServerLevel sl) || !(result.getEntity() instanceof LivingEntity target)) return;
         hit.add(target.getId());
-        if (getOwner() instanceof ServerPlayer p) Powers.hurt(p, target, damage);
+        if (getOwner() instanceof ServerPlayer p) { if (stacking) Powers.hurtStacking(p, target, damage); else Powers.hurt(p, target, damage); }
         else target.hurtServer(sl, damageSources().thrown(this, getOwner()), damage);
         if (onHit != null) onHit.accept(this, target);
         if (hit.size() > pierce) burst(sl);

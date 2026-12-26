@@ -39,6 +39,7 @@ public class RadiationPower implements ExtraPower {
     private static final Map<UUID, Sick> SICK = new HashMap<>();
 
     public static void sicken(ServerPlayer owner, LivingEntity e, int stacks) {
+        if (Powers.friendly(owner, e)) return;
         if (e == owner || e instanceof net.minecraft.world.entity.player.Player pl && pl == owner) return;
         MutationData d = ModAttachments.get(owner);
         int dur = d.has(Secondary.HALF_LIFE) ? 400 : 200;
@@ -51,6 +52,8 @@ public class RadiationPower implements ExtraPower {
         Sick s = SICK.get(e.getUUID());
         return s == null || s.until < e.level().getGameTime() ? 0 : s.stacks;
     }
+
+    public static void clear() { SICK.clear(); }
 
     public static void tickSickness(ServerLevel level) {
         long now = level.getGameTime();
@@ -65,7 +68,7 @@ public class RadiationPower implements ExtraPower {
                 ServerPlayer o = level.getServer().getPlayerList().getPlayer(s.owner);
                 float dmg = s.stacks;
                 hurts.add(() -> {
-                    if (o != null) Powers.hurt(o, s.e, dmg);
+                    if (o != null) Powers.hurtStacking(o, s.e, dmg);
                     else s.e.hurtServer(level, level.damageSources().magic(), dmg);
                 });
             }
@@ -79,7 +82,7 @@ public class RadiationPower implements ExtraPower {
         if (!d.has(Secondary.CONTAINED)) {
             if (now % 20 == 0) Powers.effect(p, MobEffects.GLOWING, 40, 0);
             if (now % 40 == 0) {
-                for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(32), m -> Powers.isHostile(m) && m.getTarget() == null && m.hasLineOfSight(p))) m.setTarget(p);
+                for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(32), m -> Powers.isHostile(m) && m.getTarget() == null && m.hasLineOfSight(p))) if (!p.getAbilities().invulnerable) m.setTarget(p);
                 for (Animal a : level.getEntitiesOfClass(Animal.class, p.getBoundingBox().inflate(8))) a.resetLove();
             }
         }

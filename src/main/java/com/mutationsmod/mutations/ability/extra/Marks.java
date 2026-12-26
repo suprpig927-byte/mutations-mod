@@ -44,6 +44,8 @@ public final class Marks {
         if (m != null) m.remove(key);
     }
 
+    public static void clearAll() { MARKS.clear(); }
+
     /** Drops expired entries now and then. */
     public static void sweep(long now) {
         Iterator<Map.Entry<UUID, Map<String, long[]>>> it = MARKS.entrySet().iterator();

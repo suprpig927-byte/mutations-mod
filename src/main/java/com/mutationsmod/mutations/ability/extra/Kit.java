@@ -39,7 +39,8 @@ public final class Kit {
 
     public static void addMeter(ServerPlayer p, String name, int delta, int max) {
         int v = meter(ModAttachments.get(p), name);
-        setMeter(p, name, Math.min(max, Math.max(0, v + delta)));
+        int next = Math.min(max, Math.max(0, v + delta));
+        if (next != v) setMeter(p, name, next);          // no sync packets while a meter sits full or empty
     }
 
     // ---------------------------------------------------------------- looking & beams
@@ -66,7 +67,7 @@ public final class Kit {
                 if (++solids > pierceBlocks * 2) break;
             }
             end = at;
-            hit.addAll(level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(0.5), e -> e != p && e.isAlive()));
+            hit.addAll(level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(0.5), e -> e != p && e.isAlive() && !Powers.friendly(p, e)));
             if (particle != null && ((int) (t * 2)) % 2 == 0) level.sendParticles(particle, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0);
         }
         return new ArrayList<>(hit);
@@ -123,10 +124,10 @@ public final class Kit {
         return Powers.around(p, radius).stream().filter(Powers::isHostile).filter(e -> !Minions.isMinion(e)).toList();
     }
 
-    /** Everything around the player except players and the player's own minions. */
+    /** Everything around the player except players, minions, and the player's own pets and mount. */
     public static List<LivingEntity> foes(ServerPlayer p, double radius) {
         return Powers.around(p, radius).stream().filter(e -> !(e instanceof net.minecraft.world.entity.player.Player))
-                .filter(e -> !Minions.isMinion(e)).toList();
+                .filter(e -> !Minions.isMinion(e) && !Powers.friendly(p, e)).toList();
     }
 
     public static boolean onGroundish(LivingEntity e) {

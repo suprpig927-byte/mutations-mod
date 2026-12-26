@@ -48,6 +48,13 @@ public class BulletRound extends ThrowableItemProjectile {
         this.entityData.set(AMMO, ammo.ordinal());
     }
 
+    private boolean pellet;
+
+    /** Part of a Scattershot: hits even while the target is still flinching from another pellet. */
+    public void setPellet() {
+        pellet = true;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -108,7 +115,8 @@ public class BulletRound extends ThrowableItemProjectile {
                 Powers.ABILITY_DAMAGE.set(false);
             }
         } else if (owner != null) {
-            Powers.hurt(owner, target, damage);
+            if (pellet) Powers.hurtStacking(owner, target, damage);
+            else Powers.hurt(owner, target, damage);
         } else {
             target.hurtServer(sl, damageSources().thrown(this, getOwner()), damage);
         }

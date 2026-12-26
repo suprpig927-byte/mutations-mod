@@ -180,7 +180,7 @@ public class MagnetarPower implements ExtraPower {
             if (o == null) return;
             long age = z.age();
             var mobs = level.getEntitiesOfClass(LivingEntity.class, new AABB(z.center, z.center).inflate(24),
-                    e -> e.isAlive() && !(e instanceof net.minecraft.world.entity.player.Player) && !Minions.isMinion(e));
+                    e -> e.isAlive() && !(e instanceof net.minecraft.world.entity.player.Player) && !Minions.isMinion(e) && (o == null || !Powers.friendly(o, e)));
             if (age < 60) {
                 for (LivingEntity e : mobs) {
                     Vec3 to = z.center.subtract(e.position());

@@ -42,6 +42,9 @@ public class MutationsMod {
         game.addListener(com.mutationsmod.mutations.ability.extra.VerdantPower::onUseStart);
         game.addListener(com.mutationsmod.mutations.ability.extra.VerdantPower::onUseFinish);
         game.addListener(com.mutationsmod.mutations.ability.extra.SoulbinderPower::onHeal);
+        game.addListener(com.mutationsmod.mutations.ability.extra.ExtraPowers::onEffectAdded);
+        game.addListener(com.mutationsmod.mutations.ability.extra.ExtraPowers::onServerStopping);
+        game.addListener(com.mutationsmod.mutations.ability.extra.ChronoPower::onLoad);
         game.addListener(com.mutationsmod.mutations.ability.extra.LandlordPower::onFinalizeSpawn);
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (e.getLevel().isClientSide()) return;

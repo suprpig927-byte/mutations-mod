@@ -1,0 +1,322 @@
+package com.mutationsmod.mutations.debug;
+
+import com.mojang.authlib.GameProfile;
+import com.mutationsmod.mutations.ModAttachments;
+import com.mutationsmod.mutations.MutationsMod;
+import com.mutationsmod.mutations.ability.AbilityHandler;
+import com.mutationsmod.mutations.ability.Powers;
+import com.mutationsmod.mutations.ability.Suppression;
+import com.mutationsmod.mutations.ability.extra.ExtraPowers;
+import com.mutationsmod.mutations.ability.extra.Kit;
+import com.mutationsmod.mutations.ability.extra.MicroPower;
+import com.mutationsmod.mutations.ability.extra.Minions;
+import com.mutationsmod.mutations.ability.power.Bullet;
+import com.mutationsmod.mutations.ability.power.Wings;
+import com.mutationsmod.mutations.data.MutationData;
+import com.mutationsmod.mutations.mutation.ActiveAbility;
+import com.mutationsmod.mutations.mutation.Mutation;
+import com.mutationsmod.mutations.mutation.Secondary;
+import com.mutationsmod.mutations.registry.ModWeapons;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+/**
+ * Ops-only self-test. Logs in two real (connectionless) server players on a platform in the sky and checks that the
+ * mutations do what they say, one check at a time. Every check logs "SELFTEST PASS/FAIL name".
+ * Use it on a test world: it builds a platform and clears the mobs on it.
+ */
+public final class SelfTest {
+    private SelfTest() {}
+
+    private interface Act { void run() throws Exception; }
+    private interface Check { String run() throws Exception; }        // null = pass, else what went wrong
+    private record Case(String name, Mutation m, Act act, int wait, Check check) {}
+
+    private static final List<Case> CASES = new ArrayList<>();
+    private static ServerLevel level;
+    private static BlockPos o;
+    private static ServerPlayer p, q;
+    private static EmbeddedChannel pc, qc;
+    private static Mob z;             // the mob the current case uses
+    private static double before;
+    private static int index, passed, failed;
+    private static long next;
+    private static boolean acted;
+
+    // ------------------------------------------------------------------ set-up
+
+    private static ServerPlayer login(String name, boolean first) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name), false);
+        ServerPlayer sp = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        Connection c = new Connection(PacketFlow.SERVERBOUND);
+        EmbeddedChannel ch = new EmbeddedChannel(c);
+        net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(c);
+        level.getServer().getPlayerList().placeNewPlayer(c, sp, cookie);
+        sp.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        if (first) pc = ch; else qc = ch;
+        return sp;
+    }
+
+    public static void start(ServerLevel sl, BlockPos at) {
+        if (p != null) return;
+        level = sl;
+        o = new BlockPos(at.getX(), 220, at.getZ());
+        for (BlockPos b : BlockPos.betweenClosed(o.offset(-20, -1, -20), o.offset(20, -1, 20))) sl.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
+        p = login("SelfTestA", true);
+        q = login("SelfTestB", false);
+        CASES.clear();
+        cases();
+        index = 0; passed = 0; failed = 0; acted = false;
+        next = sl.getGameTime() + 80;
+        MutationsMod.LOGGER.info("SELFTEST started: {} checks", CASES.size());
+    }
+
+    private static void reset(Mutation m) {
+        Powers.restoreAll();
+        for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(o).inflate(60), e -> !(e instanceof ServerPlayer))) e.discard();
+        for (ServerPlayer sp : new ServerPlayer[]{p, q}) {
+            AbilityHandler.resetState(sp);
+            ModAttachments.set(sp, MutationData.EMPTY.withRolled(true));
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.removeAllEffects();
+            sp.getInventory().clearContent();
+            sp.setShiftKeyDown(false);
+            sp.setInvulnerableTime(0);
+            sp.damageCooldownTime = 0;
+            sp.clearFire();
+            sp.resetFallDistance();
+            sp.setYRot(0); sp.setXRot(0); sp.setYHeadRot(0);
+        }
+        p.snapTo(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
+        q.snapTo(o.getX() + 0.5, o.getY(), o.getZ() - 14.5, 0, 0);
+        if (m != null) give(p, m);
+        p.setHealth(p.getMaxHealth());
+        q.setHealth(q.getMaxHealth());
+        z = null;
+    }
+
+    private static void give(ServerPlayer sp, Mutation m, Secondary... secs) {
+        List<String> ids = new ArrayList<>();
+        for (Secondary s : secs) ids.add(s.id());
+        ModAttachments.set(sp, MutationData.EMPTY.withMutations(List.of(m.id())).withRolled(true).withMastery(80, 0, 0).withSecondaries(ids)
+                .withTimer("m_radiance", 100).withTimer("m_souls", 10).withTimer("m_revenue", 100).withTimer("last_wet", level.getGameTime()));
+    }
+
+    private static <T extends Mob> T mob(EntityType<T> type, double dx, double dz, boolean ai) {
+        T m = type.create(level, EntitySpawnReason.COMMAND);
+        m.snapTo(o.getX() + 0.5 + dx, o.getY(), o.getZ() + 0.5 + dz, 180, 0);
+        m.setNoAi(!ai);
+        m.setPersistenceRequired();
+        level.addFreshEntity(m);
+        return m;
+    }
+
+    private static void aim(Entity t) {
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, t.getBoundingBox().getCenter());
+    }
+
+    private static boolean use(ActiveAbility a) { return ExtraPowers.use(p, ModAttachments.get(p), a); }
+    private static DamageSource hitBy(LivingEntity e) { return e instanceof ServerPlayer sp ? level.damageSources().playerAttack(sp) : level.damageSources().mobAttack(e); }
+    private static void hurt(LivingEntity e, DamageSource s, float n) { e.damageCooldownTime = 0; e.hurtServer(level, s, n); }
+    private static float lost(LivingEntity e) { return e.getMaxHealth() - e.getHealth(); }
+    private static int meter(String n) { return Kit.meter(ModAttachments.get(p), n); }
+    private static void timer(String n, long v) { ModAttachments.set(p, ModAttachments.get(p).withTimer(n, v)); }
+    private static String want(boolean ok, String msg) { return ok ? null : msg; }
+
+    private static void add(String name, Mutation m, Act act, int wait, Check check) { CASES.add(new Case(name, m, act, wait, check)); }
+
+    // ------------------------------------------------------------------ the checks
+
+    private static void cases() {
+        // --- surviving
+        add("Loophole pays off death", Mutation.TAX_MAN, () -> { give(p, Mutation.TAX_MAN, Secondary.LOOPHOLE); hurt(p, level.damageSources().generic(), 500); }, 1,
+                () -> want(p.isAlive() && p.getHealth() == 4f && meter("revenue") == 50, "alive=" + p.isAlive() + " hp=" + p.getHealth() + " revenue=" + meter("revenue")));
+        add("Borrowed Time rewinds a killing blow", Mutation.CHRONO, () -> { give(p, Mutation.CHRONO, Secondary.BORROWED_TIME); }, 40,
+                () -> { for (int i = 0; i < 20 && ModAttachments.get(p).timer("borrowed_time") == 0; i++) hurt(p, level.damageSources().generic(), 500);
+                    return want(p.isAlive() && p.getHealth() > 10, "alive=" + p.isAlive() + " hp=" + p.getHealth()); });
+        add("Larval Rebirth", Mutation.SWARM, () -> { give(p, Mutation.SWARM, Secondary.LARVAL_REBIRTH); hurt(p, level.damageSources().generic(), 500); }, 1,
+                () -> want(p.isAlive() && p.getHealth() == 6f, "alive=" + p.isAlive() + " hp=" + p.getHealth()));
+        add("Two Thornmail players don't loop", Mutation.VERDANT, () -> { give(p, Mutation.VERDANT, Secondary.THORNMAIL); give(q, Mutation.VERDANT, Secondary.THORNMAIL); hurt(q, hitBy(p), 4); }, 1,
+                () -> want(lost(q) > 0 && lost(p) <= 2.01f, "attacker lost " + lost(p) + ", victim lost " + lost(q)));
+        add("Two Crystallines don't loop", Mutation.CRYSTALLINE, () -> { give(q, Mutation.CRYSTALLINE); hurt(q, hitBy(p), 4); }, 1,
+                () -> want(lost(p) < 2, "attacker lost " + lost(p)));
+
+        // --- defenses
+        add("Soul Shield blocks exactly 3 hits", Mutation.SOULBINDER, () -> { use(ActiveAbility.SOUL_SHIELD); for (int i = 0; i < 3; i++) hurt(p, level.damageSources().generic(), 4); before = lost(p); hurt(p, level.damageSources().generic(), 4); }, 1,
+                () -> want(before == 0 && lost(p) > 0, "after 3: " + before + ", after 4: " + lost(p)));
+        add("Metal Shell blocks melee", Mutation.MAGNETAR, () -> { z = mob(EntityTypes.ZOMBIE, 0, 2, false); use(ActiveAbility.METAL_SHELL); hurt(p, hitBy(z), 6); }, 1, () -> want(lost(p) == 0, "lost " + lost(p)));
+        add("Facet Shield blocks everything", Mutation.CRYSTALLINE, () -> { use(ActiveAbility.FACET_SHIELD); hurt(p, level.damageSources().generic(), 9); }, 1, () -> want(lost(p) == 0, "lost " + lost(p)));
+        add("Crystal skin reflects melee", Mutation.CRYSTALLINE, () -> { z = mob(EntityTypes.ZOMBIE, 0, 2, false); hurt(p, hitBy(z), 10); }, 1, () -> want(lost(z) > 1, "zombie lost " + lost(z)));
+        for (Mutation m : new Mutation[]{Mutation.ELASTIC, Mutation.GRAVITON})
+            add(m.displayName() + " takes no fall damage", m, () -> hurt(p, level.damageSources().fall(), 12), 1, () -> want(lost(p) == 0, "lost " + lost(p)));
+        add("Golden Parachute pays for falls", Mutation.TAX_MAN, () -> { give(p, Mutation.TAX_MAN, Secondary.GOLDEN_PARACHUTE); hurt(p, level.damageSources().fall(), 10); }, 1,
+                () -> want(lost(p) == 0 && meter("revenue") == 95, "lost " + lost(p) + " revenue " + meter("revenue")));
+        add("Radiation is immune to wither", Mutation.RADIATION, () -> Powers.effect(p, MobEffects.WITHER, 200, 1), 1, () -> want(!p.hasEffect(MobEffects.WITHER), "withered"));
+        add("Earthshaper is weaker off the ground", Mutation.EARTHSHAPER, () -> { p.setOnGround(false); hurt(p, level.damageSources().generic(), 4); }, 0, () -> want(lost(p) == 5f, "lost " + lost(p)));
+
+        // --- friendly fire
+        add("Abilities spare your own pet", Mutation.CRYSTALLINE, () -> {
+            var wolf = mob(EntityTypes.WOLF, 1.5, 0, false); wolf.tame(p); z = wolf;
+            var other = mob(EntityTypes.ZOMBIE, -1.5, 0, false); before = other.getId(); use2(ActiveAbility.SHATTER_NOVA, Secondary.SHATTER_NOVA); }, 1,
+                () -> { LivingEntity other = (LivingEntity) level.getEntity((int) before); return want(lost(z) == 0 && (other == null || lost(other) > 5), "pet lost " + lost(z) + ", zombie lost " + (other == null ? "all" : lost(other))); });
+
+        // --- volleys
+        add("Shard Volley: several shards count", Mutation.CRYSTALLINE, () -> { z = mob(EntityTypes.IRON_GOLEM, 0, 2.5, false); aim(z); use(ActiveAbility.SHARD_VOLLEY); }, 10, () -> want(lost(z) >= 6, "golem lost " + lost(z)));
+        add("Feather Volley: several feathers count", Mutation.FIERCE_WINGS, () -> { z = mob(EntityTypes.IRON_GOLEM, 0, 2.5, false); aim(z); Wings.featherVolley(p, ModAttachments.get(p)); }, 10, () -> want(lost(z) >= 8, "golem lost " + lost(z)));
+        add("Scattershot: several pellets count", Mutation.BULLET, () -> { p.getInventory().add(new ItemStack(Items.IRON_NUGGET, 32)); z = mob(EntityTypes.IRON_GOLEM, 0, 2.5, false); aim(z); Bullet.scattershot(p, ModAttachments.get(p)); }, 10, () -> want(lost(z) >= 6, "golem lost " + lost(z)));
+
+        // --- light and dark
+        add("Luminary doesn't charge itself in the dark", Mutation.LUMINARY, () -> timer("m_radiance", 50), 120, () -> want(meter("radiance") < 50, "radiance " + meter("radiance")));
+        add("Luminary charges next to a torch", Mutation.LUMINARY, () -> { timer("m_radiance", 50); level.setBlock(o.offset(1, 0, 1), Blocks.TORCH.defaultBlockState(), 3); }, 60,
+                () -> { int r = meter("radiance"); level.removeBlock(o.offset(1, 0, 1), false); return want(r > 50, "radiance " + r); });
+        add("Flash makes mobs lose you", Mutation.LUMINARY, () -> { z = mob(EntityTypes.ZOMBIE, 0, 7, true); z.setTarget(p); use(ActiveAbility.FLASH); }, 30, () -> want(z.getTarget() == null, "still hunting"));
+        add("Shadow Slip hides you, and dying ends it", Mutation.SHADOW, () -> { z = mob(EntityTypes.ZOMBIE, 0, 7, true); z.setTarget(p); use(ActiveAbility.SHADOW_SLIP); }, 30,
+                () -> { boolean merged = ModAttachments.get(p).timer("merged") > 0, lostYou = z.getTarget() == null; ExtraPowers.onDeath(p, ModAttachments.get(p));
+                    return want(merged && lostYou && ModAttachments.get(p).timer("merged") == 0, "merged=" + merged + " lostYou=" + lostYou); });
+
+        // --- time
+        add("Stasis banks damage and thaws", Mutation.CHRONO, () -> { z = mob(EntityTypes.HUSK, 0, 4, true); aim(z); use(ActiveAbility.STASIS); hurt(z, hitBy(p), 6); hurt(z, hitBy(p), 6); before = lost(z); }, 90,
+                () -> want(before == 0 && lost(z) >= 6 && !z.isNoAi(), "during " + before + ", after " + lost(z) + ", noAi=" + z.isNoAi()));
+        add("Fast Forward grows crops", Mutation.CHRONO, () -> { give(p, Mutation.CHRONO, Secondary.FAST_FORWARD);
+            for (BlockPos b : BlockPos.betweenClosed(o.offset(-8, 0, 1), o.offset(8, 0, 8))) { level.setBlock(b.below(), Blocks.FARMLAND.defaultBlockState(), 2); level.setBlock(b, Blocks.WHEAT.defaultBlockState(), 2); } 
+            for (int i = -6; i <= 6; i += 6) level.setBlock(o.offset(i, 1, 4), Blocks.GLOWSTONE.defaultBlockState(), 3); }, 300,
+                () -> { int sum = 0; for (BlockPos b : BlockPos.betweenClosed(o.offset(-8, 0, 1), o.offset(8, 0, 8))) { var s = level.getBlockState(b); if (s.getBlock() instanceof CropBlock c) sum += c.getAge(s); level.setBlock(b, Blocks.AIR.defaultBlockState(), 2); level.setBlock(b.below(), Blocks.STONE.defaultBlockState(), 2); }
+                    for (int i = -6; i <= 6; i += 6) level.setBlock(o.offset(i, 1, 4), Blocks.AIR.defaultBlockState(), 3);
+                    return want(sum > 0, "no growth"); });
+
+        // --- souls
+        add("Raise never copies bosses or creepers", Mutation.SOULBINDER, () -> { hurt(mob(EntityTypes.CREEPER, 5, 5, false), hitBy(p), 9999); hurt(mob(EntityTypes.WARDEN, 5, 5, false), hitBy(p), 99999); use(ActiveAbility.RAISE); }, 20,
+                () -> { var mine = Minions.of(p); return want(mine.size() == 1 && mine.get(0).getType() == EntityTypes.ZOMBIE, "raised " + mine); });
+        add("Raised allies fight", Mutation.SOULBINDER, () -> { use(ActiveAbility.RAISE); use(ActiveAbility.RAISE); z = mob(EntityTypes.HUSK, 0, 5, false); }, 160, () -> want(lost(z) > 0, "husk untouched"));
+        add("Raised allies drop nothing", Mutation.SOULBINDER, () -> { use(ActiveAbility.RAISE); for (Mob m : Minions.of(p)) hurt(m, level.damageSources().generic(), 999); }, 10,
+                () -> { var items = level.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(20)); return want(items.isEmpty(), "dropped " + items); });
+        add("Spirit Walk returns you to your body", Mutation.SOULBINDER, () -> { use2(ActiveAbility.SPIRIT_WALK, Secondary.SPIRIT_WALK); before = p.isSpectator() ? 1 : 0; p.teleportTo(p.getX() + 9, p.getY() + 5, p.getZ()); }, 210,
+                () -> want(before == 1 && !p.isSpectator() && Math.abs(p.getX() - o.getX() - 0.5) < 0.1, "ghost=" + before + " spectator=" + p.isSpectator() + " x=" + p.getX()));
+
+        // --- summons
+        add("Spirit wolves fight", Mutation.BEASTCALLER, () -> { use(ActiveAbility.CALL_THE_PACK); z = mob(EntityTypes.HUSK, 0, 5, false); }, 120, () -> want(lost(z) > 0 && Minions.count(p, null) == 3, "husk lost " + lost(z) + ", wolves " + Minions.count(p, null)));
+        add("Hired golems stay for their shift", Mutation.LANDLORD, () -> use2(ActiveAbility.HIRE_HELP, Secondary.HIRE_HELP), 40, () -> want(Minions.count(p, EntityTypes.IRON_GOLEM) == 2, "golems " + Minions.count(p, null)));
+
+        // --- size
+        add("Micro: tiny, then big", Mutation.MICRO, () -> { use(ActiveAbility.SIZE_SHIFT); }, 25,
+                () -> { double tiny = p.getAttributeValue(Attributes.SCALE); hurt(p, level.damageSources().fall(), 12); return want(tiny < 0.3 && lost(p) == 0, "scale " + tiny + " lost " + lost(p)); });
+        add("Micro: low ceiling skips big", Mutation.MICRO, () -> { timer("size", 1); level.setBlock(o.above(2), Blocks.STONE.defaultBlockState(), 2); use(ActiveAbility.SIZE_SHIFT); level.setBlock(o.above(2), Blocks.AIR.defaultBlockState(), 2); }, 25,
+                () -> want(MicroPower.size(ModAttachments.get(p)) == 0, "size " + MicroPower.size(ModAttachments.get(p))));
+        add("Giant's Grip picks up and throws", Mutation.MICRO, () -> { give(p, Mutation.MICRO, Secondary.GIANTS_GRIP); timer("size", 2); z = mob(EntityTypes.PIG, 0, 2, false);
+            MicroPower.onInteract(new PlayerInteractEvent.EntityInteract(p, InteractionHand.MAIN_HAND, z)); before = z.getVehicle() == p ? 1 : 0; p.setShiftKeyDown(true); }, 3,
+                () -> want(before == 1 && z.getVehicle() == null, "held=" + before + " still riding=" + (z.getVehicle() != null)));
+        add("Suppression switches size off", Mutation.MICRO, () -> { timer("size", 2); Suppression.apply(p, 60, false); }, 5, () -> want(p.getAttributeValue(Attributes.SCALE) == 1, "scale " + p.getAttributeValue(Attributes.SCALE)));
+
+        // --- land
+        add("Landlord collects rent", Mutation.LANDLORD, () -> { use(ActiveAbility.STAKE_CLAIM); mob(EntityTypes.VILLAGER, 1, 1, false); timer("rent_next", level.getGameTime() + 1); }, 45,
+                () -> want(p.getInventory().countItem(Items.EMERALD) >= 1, "no emeralds"));
+        add("Home Field softens hits", Mutation.LANDLORD, () -> { give(p, Mutation.LANDLORD, Secondary.HOME_FIELD); use(ActiveAbility.STAKE_CLAIM); hurt(p, level.damageSources().generic(), 8); }, 0, () -> want(lost(p) > 0 && lost(p) <= 6.01, "lost " + lost(p)));
+        add("Gated Community stops spawns", Mutation.LANDLORD, () -> { give(p, Mutation.LANDLORD, Secondary.GATED_COMMUNITY); use(ActiveAbility.STAKE_CLAIM); EntityTypes.HUSK.spawn(level, o.offset(0, 0, 1), EntitySpawnReason.NATURAL); }, 2,
+                () -> want(level.getEntitiesOfClass(Mob.class, new AABB(o).inflate(10)).isEmpty(), "a husk spawned"));
+
+        // --- the world
+        add("Snuffed torches come back on shutdown", Mutation.SHADOW, () -> { level.setBlock(o.offset(3, 0, 3), Blocks.TORCH.defaultBlockState(), 3); use(ActiveAbility.SNUFF); before = level.getBlockState(o.offset(3, 0, 3)).isAir() ? 1 : 0; }, 1,
+                () -> { Powers.restoreAll(); boolean back = level.getBlockState(o.offset(3, 0, 3)).is(Blocks.TORCH); level.removeBlock(o.offset(3, 0, 3), false); return want(before == 1 && back, "snuffed=" + before + " back=" + back); });
+
+        // --- every ultimate that should hurt, then every ability and weapon
+        for (Mutation m : new Mutation[]{Mutation.RADIATION, Mutation.MAGNETAR, Mutation.VENOM, Mutation.EARTHSHAPER, Mutation.BEASTCALLER, Mutation.SWARM, Mutation.GRAVITON,
+                Mutation.TIDECALLER, Mutation.TAX_MAN})
+            add("Ultimate hurts: " + m.displayName(), m, () -> { z = mob(EntityTypes.HUSK, 0, 5, true); aim(z); ExtraPowers.ultimate(p, ModAttachments.get(p), m); }, 90, () -> want(lost(z) > 0, "husk untouched"));
+        for (Mutation m : Mutation.values()) {
+            if (ExtraPowers.of(m) == null) continue;
+            List<ActiveAbility> all = new ArrayList<>(m.actives());
+            for (Secondary s : Secondary.forBase(m)) if (s.active() != null) all.add(s.active());
+            for (ActiveAbility a : all) add("Runs: " + m.displayName() + " / " + a.displayName(), m, () -> {
+                give(p, m, Secondary.forBase(m).toArray(new Secondary[0]));
+                p.getInventory().add(new ItemStack(Items.IRON_NUGGET, 16));
+                z = mob(EntityTypes.HUSK, 0, 4, true);
+                z.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+                aim(z);
+                if (a == ActiveAbility.SOUL_SWAP) use(ActiveAbility.RAISE);
+                if (a == ActiveAbility.ENLARGE_ALLY) { z.discard(); q.snapTo(p.getX(), p.getY(), p.getZ() + 4, 0, 0); aim(q); }
+                if (a == ActiveAbility.GRAVITY_SLAM) p.setOnGround(false);
+                if (a == ActiveAbility.ACID_POOL || a == ActiveAbility.VINE_SWING || a == ActiveAbility.GRAVITY_LASH) p.setXRot(50);
+                if (a == ActiveAbility.GRAVITY_LASH || a == ActiveAbility.VINE_SWING) p.setXRot(50);
+                before = use(a) ? 1 : 0;
+            }, 12, () -> want(before == 1, "refused to fire"));
+            add("Weapon hits: " + m.displayName(), m, () -> {
+                ItemStack w = new ItemStack(ModWeapons.BY_MUTATION.get(m).get());
+                p.setItemInHand(InteractionHand.MAIN_HAND, w);
+                z = mob(EntityTypes.IRON_GOLEM, 0, 2, false);
+            }, 25, () -> { p.attack(z); return want(lost(z) > 1, "golem lost " + lost(z)); });
+        }
+    }
+
+    private static void use2(ActiveAbility a, Secondary s) {
+        give(p, s.base(), s);
+        use(a);
+    }
+
+    // ------------------------------------------------------------------ running
+
+    public static void tick(ServerLevel sl) {
+        if (p == null || sl != level) return;
+        for (ServerPlayer sp : new ServerPlayer[]{p, q}) {
+            try { sp.doTick(); } catch (Throwable t) { MutationsMod.LOGGER.error("SELFTEST player tick crashed", t); }
+        }
+        pc.outboundMessages().clear();
+        qc.outboundMessages().clear();
+        if (sl.getGameTime() < next) return;
+        if (index >= CASES.size()) {
+            MutationsMod.LOGGER.info("SELFTEST DONE: {} passed, {} failed", passed, failed);
+            reset(null);
+            level.getServer().getPlayerList().remove(p);
+            level.getServer().getPlayerList().remove(q);
+            p = q = null;
+            return;
+        }
+        Case c = CASES.get(index);
+        String problem = null;
+        try {
+            if (!acted) {
+                if (!p.isAlive()) { level.getServer().getPlayerList().remove(p); p = login("SelfTestA", true); }
+                reset(c.m);
+                c.act.run();
+                acted = true;
+                next = sl.getGameTime() + c.wait;
+                if (c.wait > 0) return;
+            }
+            problem = c.check.run();
+        } catch (Throwable t) {
+            problem = "CRASHED " + t;
+            MutationsMod.LOGGER.error("SELFTEST {} crashed", c.name, t);
+        }
+        if (problem == null) { passed++; MutationsMod.LOGGER.info("SELFTEST PASS {}", c.name); }
+        else { failed++; MutationsMod.LOGGER.warn("SELFTEST FAIL {}: {}", c.name, problem); }
+        index++;
+        acted = false;
+        next = sl.getGameTime() + 2;
+    }
+}

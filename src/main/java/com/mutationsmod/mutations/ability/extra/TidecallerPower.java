@@ -89,7 +89,7 @@ public class TidecallerPower implements ExtraPower {
                 for (int dy = 0; dy <= 2; dy++) if (level.getBlockState(bp.above(dy)).is(Blocks.FIRE)) level.removeBlock(bp.above(dy), false);
             }
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(z.center, z.center).inflate(width, 2, width),
-                    e -> e != o && e.isAlive() && !(e instanceof net.minecraft.world.entity.player.Player) && !Minions.isMinion(e))) {
+                    e -> e != o && e.isAlive() && !(e instanceof net.minecraft.world.entity.player.Player) && !Minions.isMinion(e) && (o == null || !Powers.friendly(o, e)))) {
                 e.clearFire();
                 Powers.impulse(e, dir.scale(speed + 0.4).add(0, 0.25, 0), true);
                 if (z.touched.add(e.getId()) && o != null) Powers.hurt(o, e, dmg * Powers.power(d));

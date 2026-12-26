@@ -205,7 +205,7 @@ public enum Secondary {
 
     // ---------------- Verdant ----------------
     BARKSKIN(VERDANT, "Barkskin", "+4 armor while you stand still."),
-    POLLEN_CLOUD(VERDANT, "Pollen Cloud", "Mobs that hit you sometimes get Nausea."),
+    POLLEN_CLOUD(VERDANT, "Pollen Cloud", "Mobs that hit you are sometimes dazed: slowed and weakened for 5 seconds."),
     DEEP_ROOTS(VERDANT, "Deep Roots", "Knockback can't move you while you're sneaking."),
     GREEN_THUMB(VERDANT, "Green Thumb", "Grown crops you harvest drop 50% more."),
     THORNMAIL(VERDANT, "Thornmail", "Melee attackers take 2 damage back."),
@@ -309,7 +309,7 @@ public enum Secondary {
     HEAVYWEIGHT(MICRO, "Heavyweight", "While big, you're immune to knockback."),
     POCKET_RIDER(MICRO, "Pocket Rider", "While tiny, sneak-right-click a player to ride on their shoulder."),
     QUICK_SHIFT(MICRO, "Quick Shift", "Size Shift cooldown halved."),
-    GIANTS_GRIP(MICRO, "Giant's Grip", "While big, right-click a small mob to pick it up; right-click again to throw it."),
+    GIANTS_GRIP(MICRO, "Giant's Grip", "While big, right-click a small mob with an empty hand to pick it up, then sneak to throw it."),
     ENLARGE_ALLY(MICRO, "Enlarge Ally", "Make the player you look at big for 20 seconds.", ActiveAbility.ENLARGE_ALLY),
     MICROSCOPIC(MICRO, "Microscopic", "Shrink so small you're invisible for 5 seconds.", ActiveAbility.MICROSCOPIC),
 

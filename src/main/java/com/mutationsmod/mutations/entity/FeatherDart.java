@@ -59,7 +59,7 @@ public class FeatherDart extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult result) {
         if (!(level() instanceof ServerLevel sl) || !(result.getEntity() instanceof LivingEntity target)) return;
         hit.add(target.getId());
-        if (getOwner() instanceof ServerPlayer p) Powers.hurt(p, target, damage);
+        if (getOwner() instanceof ServerPlayer p) Powers.hurtStacking(p, target, damage);
         else target.hurtServer(sl, damageSources().thrown(this, getOwner()), damage);
         sl.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 5, 0.2, 0.2, 0.2, 0.1);
         if (!pierce || hit.size() >= 3) discard();

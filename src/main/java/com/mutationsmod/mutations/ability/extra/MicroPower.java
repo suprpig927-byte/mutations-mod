@@ -21,7 +21,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -43,6 +42,18 @@ public class MicroPower implements ExtraPower {
         if (e.getHealth() > e.getMaxHealth()) e.setHealth(e.getMaxHealth());
     }
 
+    /** Is there headroom to stand here at {@code scale}? */
+    private static boolean fits(ServerPlayer p, double scale) {
+        double w = 0.25;
+        return p.level().noCollision(p, new net.minecraft.world.phys.AABB(p.getX() - w, p.getY() + 0.01, p.getZ() - w,
+                p.getX() + w, p.getY() + 1.8 * scale, p.getZ() + w));
+    }
+
+    /** The game doesn't tell a player what's riding on them, so do it ourselves. */
+    private static void syncPassengers(ServerPlayer p) {
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(p));
+    }
+
     @Override
     public void tick(ServerPlayer p, MutationData d, long now) {
         long pendingAt = d.timer("size_at");
@@ -60,6 +71,13 @@ public class MicroPower implements ExtraPower {
         else sizeMods(p, "micro", 0, 0, 0, 0, 0);
         Powers.add(p, Attributes.KNOCKBACK_RESISTANCE, "heavyweight", (s == BIG && d.has(Secondary.HEAVYWEIGHT)) || giant ? 1 : 0);
         if ((s == BIG || giant) && !Catalysts.holding(p, Mutation.MICRO)) p.causeFoodExhaustion(0.01f);
+        if (p.getFirstPassenger() instanceof Mob held && Marks.has(held, "gripped") && p.isShiftKeyDown()) {
+            Marks.clear(held, "gripped");
+            held.stopRiding();
+            syncPassengers(p);
+            Powers.impulse(held, p.getLookAngle().scale(1.6).add(0, 0.4, 0), true);
+            Powers.sound(p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 0.7f);
+        }
         if (giant && now % 10 == 0 && p.onGround() && p.getDeltaMovement().horizontalDistanceSqr() > 0.002) {
             ServerLevel level = (ServerLevel) p.level();
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(p.blockPosition().below())), p.getX(), p.getY(), p.getZ(), 30, 2, 0.1, 2, 0.2);
@@ -70,6 +88,10 @@ public class MicroPower implements ExtraPower {
 
     @Override
     public void onHurt(LivingIncomingDamageEvent e, ServerPlayer p, MutationData d) {
+        if (e.getSource().is(DamageTypes.IN_WALL) && (size(d) == BIG || Powers.timerActive(d, p.level(), "giant_slayer"))) {
+            e.setCanceled(true);        // growing into a ceiling shouldn't suffocate you
+            return;
+        }
         if (size(d) != TINY) return;
         if (e.getSource().is(DamageTypes.FALL)) { e.setCanceled(true); return; }
         if (p.getRandom().nextFloat() < 0.2f) { e.setCanceled(true); Powers.particles(p, ParticleTypes.CLOUD, 4, 0.2, 0.02); }
@@ -91,6 +113,11 @@ public class MicroPower implements ExtraPower {
         switch (a) {
             case SIZE_SHIFT -> {
                 int next = (size(d) + 1) % 3;
+                if (next == BIG && !fits(p, 1.75)) next = NORMAL;        // low ceiling: skip big
+                if (next == NORMAL && !fits(p, 1.0)) {
+                    p.sendOverlayMessage(Component.literal("No room to grow here.").withStyle(ChatFormatting.GRAY));
+                    return false;
+                }
                 int delay = Catalysts.holding(p, Mutation.MICRO) ? 1 : 20;
                 ModAttachments.set(p, d.withTimer("size_next", next).withTimer("size_at", level.getGameTime() + delay));
                 p.sendOverlayMessage(Component.literal(next == TINY ? "Shrinking..." : next == BIG ? "Growing..." : "Returning to normal size...").withStyle(ChatFormatting.AQUA));
@@ -156,16 +183,14 @@ public class MicroPower implements ExtraPower {
         if (!d.has(Mutation.MICRO) || com.mutationsmod.mutations.ability.Suppression.active(d, p.level())) return;
         if (d.has(Secondary.POCKET_RIDER) && size(d) == TINY && p.isShiftKeyDown() && e.getTarget() instanceof Player other) {
             p.startRiding(other, true, true);
+            if (other instanceof ServerPlayer carrier) syncPassengers(carrier);
             e.setCanceled(true);
         } else if (d.has(Secondary.GIANTS_GRIP) && size(d) == BIG && p.getMainHandItem().isEmpty()) {
-            if (!p.getPassengers().isEmpty()) {
-                var held = p.getPassengers().get(0);
-                held.stopRiding();
-                Vec3 v = p.getLookAngle().scale(1.6).add(0, 0.4, 0);
-                if (held instanceof LivingEntity le) Powers.impulse(le, v, true);
-                e.setCanceled(true);
-            } else if (e.getTarget() instanceof Mob m && m.getBbHeight() < 1.2f) {
+            if (p.getPassengers().isEmpty() && e.getTarget() instanceof Mob m && m.getBbHeight() < 1.2f) {
                 m.startRiding(p, true, true);
+                Marks.set(m, "gripped", Long.MAX_VALUE, p.getId());
+                syncPassengers(p);
+                p.sendOverlayMessage(Component.literal("Sneak to throw it.").withStyle(ChatFormatting.AQUA));
                 e.setCanceled(true);
             }
         }

@@ -66,7 +66,7 @@ public class TaxManPower implements ExtraPower {
     public void tick(ServerPlayer p, MutationData d, long now) {
         ServerLevel level = (ServerLevel) p.level();
         if (now % 40 == 0) {
-            for (IronGolem g : level.getEntitiesOfClass(IronGolem.class, p.getBoundingBox().inflate(16), g -> !g.isPlayerCreated() && !Minions.isMinion(g) && g.getTarget() == null)) {
+            for (IronGolem g : level.getEntitiesOfClass(IronGolem.class, p.getBoundingBox().inflate(16), g -> !g.isPlayerCreated() && !Minions.isMinion(g) && g.getTarget() == null && !p.getAbilities().invulnerable)) {
                 g.setTarget(p);
             }
         }
@@ -138,6 +138,8 @@ public class TaxManPower implements ExtraPower {
     @Override
     public boolean cheatDeath(LivingDeathEvent e, ServerPlayer p, MutationData d) {
         if (!d.has(Secondary.LOOPHOLE) || Powers.timerActive(d, p.level(), "loophole_cd") || Kit.meter(d, REVENUE) < 50) return false;
+        if (e.getSource().is(DamageTypes.FELL_OUT_OF_WORLD) || e.getSource().is(DamageTypes.GENERIC_KILL)) return false;
+        e.setCanceled(true);
         Kit.setMeter(p, REVENUE, Kit.meter(d, REVENUE) - 50);
         Powers.setTimer(p, "loophole_cd", 12000);
         p.setHealth(4f);
@@ -193,7 +195,7 @@ public class TaxManPower implements ExtraPower {
             }
             case REPOSSESS -> {
                 LivingEntity t = Kit.look(p, 12);
-                if (!(t instanceof Mob m)) return false;
+                if (!(t instanceof Mob m) || Minions.isMinion(m)) return false;
                 boolean any = false;
                 for (EquipmentSlot slot : EquipmentSlot.values()) {
                     if (slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE) continue;

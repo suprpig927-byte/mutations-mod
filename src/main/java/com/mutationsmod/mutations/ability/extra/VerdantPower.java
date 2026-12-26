@@ -63,7 +63,7 @@ public class VerdantPower implements ExtraPower {
     @Override
     public void tick(ServerPlayer p, MutationData d, long now) {
         ServerLevel level = (ServerLevel) p.level();
-        if (now % 10 == 0) growNear(level, p.blockPosition(), 8, 6);
+        if (now % 10 == 0) growNear(level, p.blockPosition(), 8, 30);     // +2 random ticks for every normal one = 3x
         BlockState under = level.getBlockState(p.blockPosition().below());
         boolean green = under.is(Blocks.GRASS_BLOCK) || under.is(Blocks.MOSS_BLOCK) || under.getBlock() instanceof LeavesBlock || under.is(Blocks.MOSS_CARPET);
         int healEvery = Catalysts.holding(p, Mutation.VERDANT) ? 30 : 60;
@@ -79,8 +79,12 @@ public class VerdantPower implements ExtraPower {
     @Override
     public void onHurt(LivingIncomingDamageEvent e, ServerPlayer p, MutationData d) {
         if (!(e.getSource().getEntity() instanceof LivingEntity att) || att == p) return;
-        if (d.has(Secondary.POLLEN_CLOUD) && p.getRandom().nextFloat() < 0.3f) att.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 100, 0));
-        if (d.has(Secondary.THORNMAIL) && e.getSource().getDirectEntity() == att) Powers.hurt(p, att, 2f);
+        if (d.has(Secondary.POLLEN_CLOUD) && p.getRandom().nextFloat() < 0.3f) {
+            att.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 100, 0));       // only players see this one...
+            att.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));     // ...so mobs get dazed for real
+            att.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+        }
+        if (d.has(Secondary.THORNMAIL) && e.getSource().getDirectEntity() == att) Powers.reflect(p, att, 2f);
     }
 
     @Override

@@ -40,16 +40,42 @@ public class ChronoPower implements ExtraPower {
 
     /** Mobs frozen in time: stored damage lands when they thaw. */
     private static final class Frozen {
-        final LivingEntity e; final long until; final UUID owner; float stored;
-        Frozen(LivingEntity e, long until, UUID owner) { this.e = e; this.until = until; this.owner = owner; }
+        final LivingEntity e; final long until; final UUID owner; final boolean hadAi; float stored;
+        Frozen(LivingEntity e, long until, UUID owner, boolean hadAi) { this.e = e; this.until = until; this.owner = owner; this.hadAi = hadAi; }
     }
     private static final Map<UUID, Frozen> FROZEN = new HashMap<>();
 
     public static void freeze(ServerPlayer owner, LivingEntity e, int ticks) {
         if (e instanceof Player) return;
-        if (e instanceof Mob m) m.setNoAi(true);
+        if (Powers.friendly(owner, e)) return;
+        Frozen old = FROZEN.get(e.getUUID());
+        boolean hadAi = old != null ? old.hadAi : e instanceof Mob mob && !mob.isNoAi();
+        if (e instanceof Mob m && hadAi) { m.setNoAi(true); m.addTag(FROZEN_TAG); }
         e.setDeltaMovement(Vec3.ZERO);
-        FROZEN.put(e.getUUID(), new Frozen(e, e.level().getGameTime() + ticks, owner.getUUID()));
+        Frozen f = new Frozen(e, e.level().getGameTime() + ticks, owner.getUUID(), hadAi);
+        if (old != null) f.stored = old.stored;           // freezing again keeps the damage already banked
+        FROZEN.put(e.getUUID(), f);
+    }
+
+    private static final String FROZEN_TAG = "mutations_frozen";
+
+    private static void thaw(Frozen f) {
+        if (f.hadAi && f.e instanceof Mob m) { m.setNoAi(false); m.removeTag(FROZEN_TAG); }
+    }
+
+    /** Server stopping: nobody stays a statue forever. */
+    public static void thawAll() {
+        FROZEN.values().forEach(ChronoPower::thaw);
+        FROZEN.clear();
+        HISTORY.clear();
+    }
+
+    /** A mob whose chunk unloaded while it was frozen gets its mind back when it loads again. */
+    public static void onLoad(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
+        if (e.getLevel().isClientSide() || !e.loadedFromDisk() || !(e.getEntity() instanceof Mob m) || !m.entityTags().contains(FROZEN_TAG)) return;
+        m.setNoAi(false);
+        m.removeTag(FROZEN_TAG);
+        FROZEN.remove(m.getUUID());
     }
 
     public static void tickFrozen(ServerLevel level) {
@@ -63,7 +89,7 @@ public class ChronoPower implements ExtraPower {
                 continue;
             }
             FROZEN.remove(f.e.getUUID());
-            if (f.e instanceof Mob m) m.setNoAi(false);
+            thaw(f);
             if (f.stored > 0) {
                 ServerPlayer o = level.getServer().getPlayerList().getPlayer(f.owner);
                 if (o != null) Powers.hurt(o, f.e, f.stored);
@@ -107,6 +133,7 @@ public class ChronoPower implements ExtraPower {
             h.addLast(new Snap(p.position(), p.getHealth(), now));
             while (!h.isEmpty() && now - h.peekFirst().time > 220) h.removeFirst();
         }
+        if (d.has(Secondary.FAST_FORWARD) && now % 20 == 0) VerdantPower.growNear((ServerLevel) p.level(), p.blockPosition(), 8, 30);
         if (now % 4 == 0) {   // bad effects wear off 25% faster
             for (MobEffectInstance inst : new ArrayList<>(p.getActiveEffects())) {
                 if (inst.getEffect().value().getCategory() != MobEffectCategory.HARMFUL || inst.getDuration() <= 1 || inst.isInfiniteDuration()) continue;

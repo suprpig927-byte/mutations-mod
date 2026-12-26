@@ -143,7 +143,7 @@ public class BeastcallerPower implements ExtraPower {
                 h.setDeltaMovement(dir.scale(0.8));
                 level.sendParticles(ParticleTypes.CLOUD, h.getX(), h.getY() + 0.2, h.getZ(), 2, 0.4, 0.1, 0.4, 0.01);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(1.2), e -> !herd.contains(e) && e != o && e.isAlive()
-                        && !(e instanceof Player) && !Minions.isMinion(e))) {
+                        && !(e instanceof Player) && !Minions.isMinion(e) && (o == null || !Powers.friendly(o, e)))) {
                     if (z.touched.add(e.getId()) && o != null) Powers.hurt(o, e, 10f * Powers.power(d));
                     Powers.impulse(e, dir.scale(1.0).add(0, 0.4, 0), false);
                 }

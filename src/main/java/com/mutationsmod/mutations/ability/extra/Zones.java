@@ -39,15 +39,22 @@ public final class Zones {
         return z;
     }
 
+    public static void clear() { ZONES.clear(); }
+
     public static void tick(ServerLevel level) {
         long now = level.getGameTime();
         for (Zone z : List.copyOf(ZONES)) {
             if (z.level != level) continue;
-            if (now >= z.until) {
+            try {
+                if (now >= z.until) {
+                    ZONES.remove(z);
+                    if (z.end != null) z.end.accept(z);
+                } else if (z.tick != null) {
+                    z.tick.accept(z);
+                }
+            } catch (RuntimeException ex) {       // one broken effect must never take the server down
                 ZONES.remove(z);
-                if (z.end != null) z.end.accept(z);
-            } else if (z.tick != null) {
-                z.tick.accept(z);
+                com.mutationsmod.mutations.MutationsMod.LOGGER.error("zone effect failed", ex);
             }
         }
     }

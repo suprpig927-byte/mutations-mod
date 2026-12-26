@@ -33,6 +33,9 @@ public final class ClientPowers {
     private static long lastPhaseRequest = 0;
     private static int sprintLock = 0;
     /** Entity ids that should glow for this player (read by the render-state modifier). */
+    private static int hoverLeft = 60;
+    /** Tremorsense: when each mob was last felt moving (entity id to game time). */
+    private static final java.util.Map<Integer, Long> FOOTSTEPS = new java.util.HashMap<>();
     private static boolean wingJumpHeld;
     private static long lastFlap;
     public static final Set<Integer> GLOWING = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -161,6 +164,17 @@ public final class ClientPowers {
             if (p.isInWater() || p.isInLava()) p.setDeltaMovement(dm.x, Math.max(dm.y, 0.15), dm.z);
             else if (fluidBelow && dm.y < 0) { p.setDeltaMovement(dm.x, 0, dm.z); p.setOnGround(true); p.resetFallDistance(); }
         }
+        // Graviton: hold sneak in mid-air to hover for up to 3 seconds. Landing recharges it.
+        if (d.has(Mutation.GRAVITON)) {
+            if (p.onGround() || p.isInWater()) hoverLeft = 60;
+            dm = p.getDeltaMovement();
+            if (hoverLeft > 0 && !p.onGround() && !p.isInWater() && !flying && !p.isFallFlying() && p.isShiftKeyDown()
+                    && dm.y <= 0 && d.timer("gslam") <= 0) {
+                hoverLeft--;
+                p.setDeltaMovement(dm.x, 0, dm.z);
+                p.resetFallDistance();
+            }
+        }
         // Elastic: Squeeze through 1-block gaps.
         if (d.has(Secondary.SQUEEZE) && d.has(Mutation.ELASTIC)) com.mutationsmod.mutations.ability.extra.ElasticPower.squeeze(p);
 
@@ -184,6 +198,19 @@ public final class ClientPowers {
                     e -> e != p && e.isAlive() && (includePlayers || !(e instanceof Player)))) {
                 want.add(e.getId());
             }
+        }
+        // Earthshaper: feel the footsteps of anything moving on the ground. They fade a second after it stops.
+        if (d.has(Mutation.EARTHSHAPER)) {
+            long now = level.getGameTime();
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(16),
+                    e -> e != p && e.isAlive() && !(e instanceof Player))) {
+                double dx = e.getX() - e.xo, dz = e.getZ() - e.zo;
+                if (e.onGround() && dx * dx + dz * dz > 1.0E-4) FOOTSTEPS.put(e.getId(), now);
+            }
+            FOOTSTEPS.values().removeIf(t -> now - t > 20 || t > now);
+            want.addAll(FOOTSTEPS.keySet());
+        } else if (!FOOTSTEPS.isEmpty()) {
+            FOOTSTEPS.clear();
         }
         GLOWING.retainAll(want);
         GLOWING.addAll(want);

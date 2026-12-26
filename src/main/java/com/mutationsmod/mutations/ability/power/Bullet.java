@@ -188,7 +188,7 @@ public final class Bullet {
         if (a == null) return false;
         d = ModAttachments.get(p);
         float spread = d.has(Secondary.STEADY_AIM) && p.isShiftKeyDown() ? 4f : 8f;
-        for (int i = 0; i < 5; i++) shoot(p, d, a, spread, 0.7f);
+        for (int i = 0; i < 5; i++) shoot(p, d, a, spread, 0.5f).setPellet();      // up close, every pellet counts
         consume(p, d, a);
         addHeat(p, 35);
         Powers.impulse(p, p.getLookAngle().scale(-0.4), false);

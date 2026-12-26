@@ -103,13 +103,41 @@ public final class Powers {
     public static final ThreadLocal<Boolean> ABILITY_DAMAGE = ThreadLocal.withInitial(() -> false);
 
     public static boolean hurt(ServerPlayer attacker, LivingEntity target, float amount) {
-        if (amount <= 0 || target == attacker) return false;
+        if (amount <= 0 || target == attacker || friendly(attacker, target)) return false;
+        boolean before = ABILITY_DAMAGE.get();      // abilities can trigger each other: restore, don't just clear
         ABILITY_DAMAGE.set(true);
         try {
             return target.hurtServer((ServerLevel) attacker.level(), attacker.damageSources().playerAttack(attacker), amount);
         } finally {
-            ABILITY_DAMAGE.set(false);
+            ABILITY_DAMAGE.set(before);
         }
+    }
+
+    /**
+     * Like {@link #hurt}, but isn't swallowed by the half second of invulnerability after another hit. For volleys
+     * (every pellet counts) and damage over time (which also shouldn't shield the target from your next swing).
+     */
+    public static boolean hurtStacking(ServerPlayer attacker, LivingEntity target, float amount) {
+        int cooldown = target.damageCooldownTime;
+        target.damageCooldownTime = 0;
+        try {
+            return hurt(attacker, target, amount);
+        } finally {
+            target.damageCooldownTime = cooldown;
+        }
+    }
+
+    /** Thorns-style damage back at an attacker. Never answers ability damage, so two thorny players can't loop forever. */
+    public static void reflect(ServerPlayer p, LivingEntity attacker, float amount) {
+        if (!ABILITY_DAMAGE.get()) hurt(p, attacker, amount);
+    }
+
+    /** Your own pets, summoned allies, mount and passengers: your abilities leave them alone. */
+    public static boolean friendly(ServerPlayer p, Entity e) {
+        if (e == p.getVehicle() || e.getVehicle() == p) return true;
+        if (p.getUUID().equals(com.mutationsmod.mutations.ability.extra.Minions.ownerOf(e))) return true;
+        return e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerReference() != null
+                && p.getUUID().equals(o.getOwnerReference().getUUID());
     }
 
     /** True while a mutation downside is hurting its own owner (never absorbed or dodged). */
@@ -151,7 +179,9 @@ public final class Powers {
     /** Pushes an entity. Players are moved by their own client, so they get a packet instead. */
     public static void impulse(Entity entity, Vec3 velocity, boolean replace) {
         if (entity instanceof ServerPlayer sp) {
-            PacketDistributor.sendToPlayer(sp, new ModPayloads.Impulse(velocity.x, velocity.y, velocity.z, replace));
+            if (net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(sp.connection, ModPayloads.Impulse.TYPE.id())) {
+                PacketDistributor.sendToPlayer(sp, new ModPayloads.Impulse(velocity.x, velocity.y, velocity.z, replace));
+            }
         } else {
             entity.setDeltaMovement(replace ? velocity : entity.getDeltaMovement().add(velocity));
         }
@@ -319,11 +349,21 @@ public final class Powers {
         while (it.hasNext()) {
             TempBlock t = it.next();
             if (t.level() != level || now < t.expires()) continue;
-            if (level.isLoaded(t.pos()) && level.getBlockState(t.pos()) == t.placed()) {
-                level.setBlock(t.pos(), t.original(), 3);
-            }
+            if (!level.isLoaded(t.pos())) continue;            // put it back once somebody loads that area again
+            if (level.getBlockState(t.pos()) == t.placed()) level.setBlock(t.pos(), t.original(), 3);
             it.remove();
         }
+    }
+
+    /** The server is stopping: put every temporary block back now, before the world is saved. */
+    public static void restoreAll() {
+        for (int i = TEMP_BLOCKS.size() - 1; i >= 0; i--) {      // newest first, so stacked changes unwind properly
+            TempBlock t = TEMP_BLOCKS.get(i);
+            if (t.level().getBlockState(t.pos()) == t.placed()) t.level().setBlock(t.pos(), t.original(), 2);
+        }
+        TEMP_BLOCKS.clear();
+        LATER.clear();
+        RUSHES.clear();
     }
 
     public static void forget(UUID player) {

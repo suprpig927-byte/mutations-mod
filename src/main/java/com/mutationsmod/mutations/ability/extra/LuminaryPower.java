@@ -37,7 +37,31 @@ public class LuminaryPower implements ExtraPower {
 
     public static final String RADIANCE = "radiance";
 
-    private static int light(ServerPlayer p) { return p.level().getMaxLocalRawBrightness(p.blockPosition()); }
+    /**
+     * The light around the player that ISN'T their own glow (without this, Luminary would charge itself anywhere).
+     * Daylight counts as is. For block light, look around: anything brighter
+     * than our own glow can explain comes from a real light source.
+     */
+    static int light(ServerPlayer p) {
+        Level level = p.level();
+        BlockPos eye = BlockPos.containing(p.getEyePosition());
+        int best = Math.max(0, level.getBrightness(net.minecraft.world.level.LightLayer.SKY, eye) - level.getSkyDarken());
+        int around = 0;
+        BlockPos from = null;
+        for (BlockPos q : BlockPos.betweenClosed(eye.offset(-6, -2, -6), eye.offset(6, 2, 6))) {
+            int away = q.distManhattan(eye);
+            int here = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, q);
+            if (here > GLOW - away + TRAIL && here - away > around) { around = here - away; from = q.immutable(); }
+        }
+        if (around > best) {     // and it has to actually reach us: a torch behind a wall doesn't count
+            var hit = level.clip(new ClipContext(p.getEyePosition(), Vec3.atCenterOf(from), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+            if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().distManhattan(from) <= 1) best = around;
+        }
+        return best;
+    }
+
+    /** Our own light level, and how far behind us (in blocks) an old glow may still linger while we run. */
+    private static final int GLOW = 12, TRAIL = 2;
 
     /** Lights the player's surroundings like a carried torch (an invisible light block that follows them). */
     static void emitLight(ServerPlayer p, int level) {
@@ -61,10 +85,10 @@ public class LuminaryPower implements ExtraPower {
 
     @Override
     public void tick(ServerPlayer p, MutationData d, long now) {
-        int l = light(p);
+        int l = now % 10 == 0 ? light(p) : 0;
         if (now % 10 == 0 && l >= (d.has(Secondary.RADIANT_AFTERGLOW) ? 8 : 12)) Kit.addMeter(p, RADIANCE, 2, 100);
         if (now % 40 == 0 && l <= 6 && !Catalysts.holding(p, Mutation.LUMINARY)) Kit.addMeter(p, RADIANCE, -1, 100);
-        if (now % 4 == 0) emitLight(p, 12);
+        if (now % 4 == 0) emitLight(p, GLOW);
         int r = Kit.meter(d, RADIANCE);
         if (d.has(Secondary.PHOTOSYNTHESIS) && r >= 100 && now % 40 == 0) p.heal(1f);
         Powers.mult(p, Attributes.MOVEMENT_SPEED, "lightfooted", d.has(Secondary.LIGHTFOOTED) && r > 50 ? 0.2 : 0);

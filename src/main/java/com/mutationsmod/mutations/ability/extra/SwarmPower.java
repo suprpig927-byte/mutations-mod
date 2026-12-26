@@ -71,7 +71,7 @@ public class SwarmPower implements ExtraPower {
             float dmg = d.has(Secondary.KILLER_BEES) ? 2f : 1f;
             for (LivingEntity e : Kit.hostiles(p, 3)) Powers.hurt(p, e, dmg);
         }
-        if (d.has(Secondary.POLLINATOR) && now % 20 == 0) VerdantPower.growNear(level, p.blockPosition(), 8, 4);
+        if (d.has(Secondary.POLLINATOR) && now % 20 == 0) VerdantPower.growNear(level, p.blockPosition(), 8, 30);
     }
 
     @Override
@@ -122,13 +122,14 @@ public class SwarmPower implements ExtraPower {
                 LivingEntity t = Kit.look(p, 16);
                 if (t == null) return false;
                 float dmg = d.has(Secondary.KILLER_BEES) ? 2f : 1.5f;
+                if (Powers.friendly(p, t)) return false;
                 Zones.add(level, t.position(), 1, 120, p.getUUID(), z -> {
                     if (!t.isAlive()) return;
                     z.center = t.position();
                     if (z.age() % 3 == 0) level.sendParticles(BUG, t.getX(), t.getY() + t.getBbHeight() * 0.6, t.getZ(), 4, 0.4, 0.4, 0.4, 0.05);
                     ServerPlayer o = z.ownerPlayer();
                     if (o != null && z.age() % 20 == 0) {
-                        Powers.hurt(o, t, dmg);
+                        Powers.hurtStacking(o, t, dmg);
                         t.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0));
                     }
                 }, null);
@@ -196,6 +197,6 @@ public class SwarmPower implements ExtraPower {
     public void weaponHit(LivingIncomingDamageEvent e, ServerPlayer p, MutationData d, LivingEntity target) {
         target.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
         ServerLevel level = (ServerLevel) p.level();
-        for (int t = 20; t <= 60; t += 20) Powers.later(level, t, () -> { if (target.isAlive()) Powers.hurt(p, target, 1f); });
+        for (int t = 20; t <= 60; t += 20) Powers.later(level, t, () -> { if (target.isAlive()) Powers.hurtStacking(p, target, 1f); });
     }
 }

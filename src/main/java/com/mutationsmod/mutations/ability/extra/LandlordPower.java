@@ -165,7 +165,7 @@ public class LandlordPower implements ExtraPower {
             for (long[] c : cs) {
                 if (!level.hasChunk((int) c[0], (int) c[1])) continue;
                 Vec3 cc = chunkCenter(level, c[0], c[1]);
-                VerdantPower.growNear(level, BlockPos.containing(cc), 8, 4);
+                VerdantPower.growNear(level, BlockPos.containing(cc), 8, 60);
                 for (Animal a : level.getEntitiesOfClass(Animal.class, new AABB(c[0] * 16, level.getMinY(), c[1] * 16, c[0] * 16 + 16, level.getMaxY(), c[1] * 16 + 16), Animal::isBaby)) {
                     a.ageUp(10);
                 }
@@ -175,9 +175,14 @@ public class LandlordPower implements ExtraPower {
         if (!cs.isEmpty()) {
             long next = d.timer("rent_next");
             if (next == 0) Powers.setTimer(p, "rent_next", 12000);
-            else if (now >= next) {
-                collectRent(p, level, cs);
-                Powers.setTimer(p, "rent_next", 12000);
+            else if (now >= next && now % 20 == 0) {
+                // Rent waits for you: it's paid once you're near enough to any of your land for its tenants to be loaded.
+                ServerLevel over = level.getServer().overworld();
+                List<long[]> open = cs.stream().filter(c -> over.hasChunk((int) c[0], (int) c[1])).toList();
+                if (!open.isEmpty()) {
+                    collectRent(p, over, open);
+                    Powers.setTimer(p, "rent_next", 12000);
+                }
             }
         }
     }

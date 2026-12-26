@@ -81,6 +81,10 @@ public final class ExtraPowers {
 
     public static void onDrops(LivingDropsEvent e) {
         if (!(e.getEntity().level() instanceof ServerLevel level)) return;
+        if (Minions.isMinion(e.getEntity())) {      // summoned allies carry nothing, so they can't be farmed
+            e.setCanceled(true);
+            return;
+        }
         for (ServerPlayer p : level.players()) {
             if (p.distanceToSqr(e.getEntity()) > 64 * 64) continue;
             MutationData d = ModAttachments.get(p);
@@ -148,6 +152,10 @@ public final class ExtraPowers {
         Minions.onChangeTarget(e);
         if (e.isCanceled()) return;
         LivingEntity mob = e.getEntity();
+        if (blinded(mob) && e.getNewAboutToBeSetTarget() != null && e.getNewAboutToBeSetTarget().distanceToSqr(mob) > 9) {
+            e.setCanceled(true);                    // can't see further than 3 blocks
+            return;
+        }
         if (e.getNewAboutToBeSetTarget() != null && Marks.has(mob, "bribed")) {
             e.setCanceled(true);
             return;
@@ -161,6 +169,28 @@ public final class ExtraPowers {
                 }
             }
         }
+    }
+
+    /** Vanilla Blindness does nothing to mobs. Here a blinded mob can't find anything more than 3 blocks away (bosses shrug it off). */
+    private static boolean blinded(LivingEntity mob) {
+        return mob instanceof net.minecraft.world.entity.Mob && mob.getMaxHealth() <= 100 && mob.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+    }
+
+    public static void onEffectAdded(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Added e) {
+        if (e.getEntity().level().isClientSide() || !(e.getEntity() instanceof net.minecraft.world.entity.Mob m)) return;
+        if (!e.getEffectInstance().is(net.minecraft.world.effect.MobEffects.BLINDNESS) || m.getMaxHealth() > 100) return;
+        LivingEntity t = m.getTarget();
+        if (t != null && t.distanceToSqr(m) > 9) m.setTarget(null);
+    }
+
+    /** Server stopping: undo everything temporary so none of it is saved into the world. */
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent e) {
+        ChronoPower.thawAll();
+        Minions.clear();
+        Zones.clear();
+        Marks.clearAll();
+        RadiationPower.clear();
+        com.mutationsmod.mutations.ability.Powers.restoreAll();
     }
 
     public static void reset(ServerPlayer p) {

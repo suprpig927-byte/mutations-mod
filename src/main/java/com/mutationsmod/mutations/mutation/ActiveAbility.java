@@ -161,7 +161,7 @@ public enum ActiveAbility {
     RUBBER_WALL("Rubber Wall", "A rubbery wall in front of you bounces mobs and projectiles back for 5 seconds.", 20),
 
     // ---- Soulbinder ----
-    RAISE("Raise", "Raise the last hostile mob you killed as a ghostly ally for 60 seconds (up to 3). Costs 2 souls.", 10),
+    RAISE("Raise", "Raise the last hostile mob you killed (not bosses or creepers) as a ghostly ally for 60 seconds, up to 3. Costs 2 souls.", 10),
     SOUL_DRAIN("Soul Drain", "Steal 4 hearts from the mob you look at. Costs 1 soul.", 8),
     SOUL_SHIELD("Soul Shield", "Spirits circle you and block the next 3 hits within 8 seconds. Costs 3 souls.", 30),
     SOUL_SWAP("Soul Swap", "Trade places with your nearest raised ally.", 10),

@@ -95,7 +95,7 @@ public class GravitonPower implements ExtraPower {
                 Zones.add(level, at, 5, 120, p.getUUID(), z -> {
                     ServerPlayer o = z.ownerPlayer();
                     for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(z.center, z.center).inflate(5), e -> e != o && e.isAlive()
-                            && !(e instanceof net.minecraft.world.entity.player.Player) && !Minions.isMinion(e))) {
+                            && !(e instanceof net.minecraft.world.entity.player.Player) && !Minions.isMinion(e) && (o == null || !Powers.friendly(o, e)))) {
                         Vec3 v = e.getDeltaMovement();
                         e.setDeltaMovement(v.x * 0.5, Math.min(v.y, e.onGround() ? 0 : -0.6), v.z * 0.5);
                         if (z.age() % 10 == 0) e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 15, 3, false, false));
@@ -144,7 +144,7 @@ public class GravitonPower implements ExtraPower {
             ServerPlayer o = z.ownerPlayer();
             AABB box = new AABB(z.center, z.center).inflate(20);
             for (Entity e : level.getEntitiesOfClass(Entity.class, box, e -> e != o && e.isAlive() && !(e instanceof net.minecraft.world.entity.player.Player)
-                    && (e instanceof LivingEntity || e instanceof ItemEntity) && !Minions.isMinion(e))) {
+                    && (e instanceof LivingEntity || e instanceof ItemEntity) && !Minions.isMinion(e) && (o == null || !Powers.friendly(o, e)))) {
                 Vec3 to = z.center.subtract(e.position());
                 if (to.length() > 1) {
                     Vec3 pull = to.normalize().scale(Math.min(0.6, 6 / (to.length() + 4)));

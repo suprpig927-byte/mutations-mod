@@ -42,6 +42,8 @@ public class SoulbinderPower implements ExtraPower {
     private static final Map<UUID, EntityType<?>> LAST_KILL = new HashMap<>();
     private static final ThreadLocal<Boolean> DRAINING = ThreadLocal.withInitial(() -> false);
 
+    private static final Map<UUID, ServerLevel> BODY = new HashMap<>();
+
     static int maxSouls(ServerPlayer p) { return Catalysts.holding(p, Mutation.SOULBINDER) ? 20 : 10; }
 
     static int life(MutationData d) { return d.has(Secondary.LINGERING_DEAD) ? 2400 : 1200; }
@@ -68,6 +70,11 @@ public class SoulbinderPower implements ExtraPower {
         return m;
     }
 
+    /** Ordinary monsters only: no bosses, Wardens or Withers as pets, and no creepers to blow up your own base. */
+    static boolean raisable(LivingEntity e) {
+        return e instanceof Monster && e.getMaxHealth() <= 60 && !(e instanceof net.minecraft.world.entity.monster.Creeper);
+    }
+
     @Override
     public void tick(ServerPlayer p, MutationData d, long now) {
         Level level = p.level();
@@ -89,9 +96,9 @@ public class SoulbinderPower implements ExtraPower {
         int n = p.getMainHandItem().is(ModWeapons.REAPERS_SICKLE.get()) ? 2 : 1;
         Kit.addMeter(p, SOULS, n, maxSouls(p));
         if (d.has(Secondary.SOUL_SIPHON)) { DRAINING.set(true); try { p.heal(n); } finally { DRAINING.set(false); } }
-        if (victim instanceof Monster) LAST_KILL.put(p.getUUID(), victim.getType());
+        if (raisable(victim)) LAST_KILL.put(p.getUUID(), victim.getType());
         ((ServerLevel) p.level()).sendParticles(ParticleTypes.SOUL, victim.getX(), victim.getY() + 1, victim.getZ(), 6, 0.3, 0.4, 0.3, 0.05);
-        if (Powers.timerActive(d, p.level(), "army") && victim instanceof Monster && Minions.count(p, null) < 20) {
+        if (Powers.timerActive(d, p.level(), "army") && raisable(victim) && Minions.count(p, null) < 20) {
             raise(p, d, victim.getType(), victim.position(), 600);
         }
     }
@@ -171,6 +178,8 @@ public class SoulbinderPower implements ExtraPower {
                 ModAttachments.set(p, ModAttachments.get(p).withTimer("spirit_walk_end", now + 200)
                         .withTimer("sw_x", Math.round(p.getX() * 100) + 3_000_000_000L).withTimer("sw_y", Math.round(p.getY() * 100) + 3_000_000_000L)
                         .withTimer("sw_z", Math.round(p.getZ() * 100) + 3_000_000_000L));
+                ModAttachments.set(p, ModAttachments.get(p).withTimer("sw_mode", p.gameMode().getId() + 1));
+                BODY.put(p.getUUID(), level);
                 p.setGameMode(GameType.SPECTATOR);
                 p.sendOverlayMessage(Component.literal("You leave your body for 10 seconds...").withStyle(ChatFormatting.DARK_AQUA));
                 return true;
@@ -185,8 +194,10 @@ public class SoulbinderPower implements ExtraPower {
         if (d.timer("spirit_walk_end") <= 0) return;
         double x = (d.timer("sw_x") - 3_000_000_000L) / 100.0, y = (d.timer("sw_y") - 3_000_000_000L) / 100.0, z = (d.timer("sw_z") - 3_000_000_000L) / 100.0;
         ModAttachments.set(p, d.withTimer("spirit_walk_end", 0));
-        if (p.isSpectator()) p.setGameMode(GameType.SURVIVAL);
-        p.teleportTo(x, y, z);
+        if (p.isSpectator()) p.setGameMode(d.timer("sw_mode") > 0 ? GameType.byId((int) d.timer("sw_mode") - 1) : GameType.SURVIVAL);
+        ServerLevel home = BODY.remove(p.getUUID());        // spectators can hop dimensions: the body stayed behind
+        if (home != null && home != p.level()) p.teleportTo(home, x, y, z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+        else p.teleportTo(x, y, z);
         p.resetFallDistance();
         Powers.particles(p, ParticleTypes.SOUL, 20, 0.4, 0.05);
     }
