@@ -366,6 +366,7 @@ public class LandlordPower implements ExtraPower {
             MutationData d = ModAttachments.get(p);
             if (d.has(Mutation.LANDLORD) && d.has(Secondary.GATED_COMMUNITY) && !Suppression.active(d, p.level()) && claimed(d, pos.getX() >> 4, pos.getZ() >> 4)) {
                 e.setSpawnCancelled(true);
+                e.setCanceled(true);          // also skip its set-up, which could still spawn a mount for it
                 return;
             }
         }

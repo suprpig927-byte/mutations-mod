@@ -201,12 +201,12 @@ public final class SelfTest {
 
         // --- light and dark
         add("Shadow Slip hides you, and dying ends it", Mutation.SHADOW, () -> { z = mob(EntityTypes.ZOMBIE, 0, 7, true); z.setTarget(p); use(ActiveAbility.SHADOW_SLIP); }, 30,
-                () -> { boolean merged = ModAttachments.get(p).timer("merged") > 0, lostYou = z.getTarget() == null; ExtraPowers.onDeath(p, ModAttachments.get(p));
+                () -> { boolean merged = ModAttachments.get(p).timer("merged") > 0, lostYou = z.getTarget() != p; ExtraPowers.onDeath(p, ModAttachments.get(p));
                     return want(merged && lostYou && ModAttachments.get(p).timer("merged") == 0, "merged=" + merged + " lostYou=" + lostYou); });
         add("Luminary doesn't charge itself in the dark", Mutation.LUMINARY, () -> timer("m_radiance", 50), 120, () -> want(meter("radiance") < 50, "radiance " + meter("radiance")));
         add("Luminary charges next to a torch", Mutation.LUMINARY, () -> { timer("m_radiance", 50); level.setBlock(o.offset(1, 0, 1), Blocks.TORCH.defaultBlockState(), 3); }, 60,
                 () -> { int r = meter("radiance"); level.removeBlock(o.offset(1, 0, 1), false); return want(r > 50, "radiance " + r); });
-        add("Flash makes mobs lose you", Mutation.LUMINARY, () -> { z = mob(EntityTypes.ZOMBIE, 0, 7, true); z.setTarget(p); use(ActiveAbility.FLASH); }, 30, () -> want(z.getTarget() == null, "still hunting"));
+        add("Flash makes mobs lose you", Mutation.LUMINARY, () -> { z = mob(EntityTypes.ZOMBIE, 0, 7, true); z.setTarget(p); use(ActiveAbility.FLASH); }, 30, () -> want(z.getTarget() != p, "still hunting"));
 
         // --- time
         add("Stasis banks damage and thaws", Mutation.CHRONO, () -> { z = mob(EntityTypes.HUSK, 0, 4, true); aim(z); use(ActiveAbility.STASIS); hurt(z, hitBy(p), 6); hurt(z, hitBy(p), 6); before = lost(z); }, 90,

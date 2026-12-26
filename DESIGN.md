@@ -329,7 +329,7 @@ Generated from the code: every base mutation, its abilities, and its secondary m
 | [A] Metal Shell | Orbiting iron blocks every melee hit for 6 seconds. (25s cooldown) |
 
 ## Venom
-- **Upside:** Immune to poison. Your melee hits poison the target (Poison I, 4s).
+- **Upside:** Immune to poison. Your melee hits poison the target (Poison I, 4s). Undead can't be poisoned, so your venom withers them instead.
 - **Downside:** Cold-blooded: in cold biomes and on snow you have Slowness I and Weakness I.
 - **[A] Venom Spit** (5s): Spit a glob that gives Poison II and Slowness I for 6 seconds.
 - **[A] Acid Pool** (15s): A 3x3 pool of acid where you look: for 8 seconds it hurts mobs in it and wears down their armor.
@@ -358,7 +358,7 @@ Generated from the code: every base mutation, its abilities, and its secondary m
 | Secondary | Effect |
 |---|---|
 | Barkskin | +4 armor while you stand still. |
-| Pollen Cloud | Mobs that hit you sometimes get Nausea. |
+| Pollen Cloud | Mobs that hit you are sometimes dazed: slowed and weakened for 5 seconds. |
 | Deep Roots | Knockback can't move you while you're sneaking. |
 | Green Thumb | Grown crops you harvest drop 50% more. |
 | Thornmail | Melee attackers take 2 damage back. |
@@ -521,7 +521,7 @@ Generated from the code: every base mutation, its abilities, and its secondary m
 ## Soulbinder
 - **Upside:** Each mob you kill leaves you a soul (up to 10). Souls power your abilities.
 - **Downside:** You're half-dead: healing works half as well on you, and you burn in daylight without a helmet.
-- **[A] Raise** (10s): Raise the last hostile mob you killed as a ghostly ally for 60 seconds (up to 3). Costs 2 souls.
+- **[A] Raise** (10s): Raise the last hostile mob you killed (not bosses or creepers) as a ghostly ally for 60 seconds, up to 3. Costs 2 souls.
 - **[A] Soul Drain** (8s): Steal 4 hearts from the mob you look at. Costs 1 soul.
 - **[A] Soul Shield** (30s): Spirits circle you and block the next 3 hits within 8 seconds. Costs 3 souls.
 - **Ω Army of the Dead** (Omega ultimate): Every soul you have bursts out as a ghostly warrior (at least 6) for 30 seconds, and mobs killed meanwhile rise to fight for you.
@@ -550,9 +550,9 @@ Generated from the code: every base mutation, its abilities, and its secondary m
 | Tiny Terror | Tiny hits deal normal damage. |
 | Unseen | While tiny, mobs can't spot you beyond 6 blocks. |
 | Heavyweight | While big, you're immune to knockback. |
-| Pocket Rider | While tiny, sneak-right-click a player to ride on their shoulder. |
+| Pocket Rider | While tiny, sneak-right-click a player to ride on their shoulder. Sneak to hop off. |
 | Quick Shift | Size Shift cooldown halved. |
-| Giant's Grip | While big, right-click a small mob to pick it up; right-click again to throw it. |
+| Giant's Grip | While big, right-click a small mob with an empty hand to pick it up, then sneak to throw it. |
 | [A] Enlarge Ally | Make the player you look at big for 20 seconds. (60s cooldown) |
 | [A] Microscopic | Shrink so small you're invisible for 5 seconds. (30s cooldown) |
 

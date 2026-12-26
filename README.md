@@ -1,8 +1,34 @@
-# Mutations — v0.19.0 (NeoForge, Minecraft 26.3)
+# Mutations — v0.20.0 (NeoForge, Minecraft 26.3)
 
 Every player is born with a random, permanent mutation. Use your powers to earn mastery XP,
 level up, spend stat points, and evolve secondary mutations.
 See **DESIGN.md** for every mutation, ability and secondary.
+
+## New in v0.20.0: the enhancement update
+
+**Powers that didn't work and now do**
+- **Earthshaper:** Tremorsense. Mobs moving on the ground within 16 blocks glow for you.
+- **Graviton:** hold sneak in mid-air to hover for up to 3 seconds.
+- **Chrono:** Fast Forward grows crops near you.
+- **Micro:** Giant's Grip (sneak to throw) and Pocket Rider.
+- **Tax Man:** Loophole really saves you. Before, it took the 50 Revenue and you died anyway.
+- **Luminary:** your own glow no longer charges your Radiance, so darkness is a real weakness.
+- **Blinding a mob** makes it lose track of anything more than 3 blocks away (bosses resist).
+- **Venom** withers undead, who are immune to poison.
+- **Verdant** really does grow crops 3x faster. Pollinator and Prime Real Estate are faster too.
+- **Shard Volley, Feather Volley and Scattershot:** every projectile that hits deals its damage. Shards and pellets do a little less each to balance it.
+
+**Safer worlds and servers**
+- Snuffed lights, frozen terrain, crystal domes and other temporary blocks are always put back, even if the server stops or the area unloads.
+- Mobs frozen by Stasis or Time Stop can't stay frozen forever.
+- Two players with Thornmail or crystal skin no longer hurt each other in an endless loop.
+- Soulbinder can't raise bosses or creepers, and summoned allies drop no loot.
+
+**Nicer to play**
+- Your abilities don't hurt your own pets, mount or summoned allies.
+- Micro won't grow into a low ceiling, and being big in a tight spot doesn't suffocate you.
+- Landlord rent waits until you're near your land instead of being lost while you're away.
+- Dying while merged in the shadows no longer leaves you merged when you respawn.
 
 ## What's in this version
 
