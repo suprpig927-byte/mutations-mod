@@ -46,7 +46,7 @@ public class LookLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             collector.order(1).submitModel(mesh.clear(), state, poseStack, RenderTypes.entityTranslucent(mesh.texture()), light, overlay, state.outlineColor);
         }
         if (mesh.glow() != null) {
-            collector.order(1).submitModel(mesh.glow(), state, poseStack, RenderTypes.entityTranslucentEmissive(mesh.glowTexture()),
+            collector.order(1).submitModel(mesh.glow(), state, poseStack, RenderTypes.eyes(mesh.glowTexture()),
                     LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor);
         }
     }
