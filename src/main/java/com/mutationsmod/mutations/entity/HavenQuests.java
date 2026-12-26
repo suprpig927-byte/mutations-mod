@@ -64,7 +64,7 @@ public final class HavenQuests {
         p.setData(ModAttachments.HAVEN, d.finished());
         say(p, q.thanks());
         p.sendSystemMessage(Component.literal("Job done: " + q.title()).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
-        for (ItemStack s : reward(p, d.quest(), d.done() < ALL.size())) if (!p.getInventory().add(s)) p.drop(s, false);
+        for (ItemStack s : reward(p, d.quest(), d.done() < ALL.size())) p.getInventory().placeItemBackInInventory(s);
         p.giveExperiencePoints(40);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.8f, 1.2f);
     }
@@ -115,7 +115,7 @@ public final class HavenQuests {
         return n;
     }
 
-    private static void take(ServerPlayer p, Predicate<ItemStack> what, int n) {
+    static void take(ServerPlayer p, Predicate<ItemStack> what, int n) {
         for (int i = 0; i < p.getInventory().getContainerSize() && n > 0; i++) {
             ItemStack s = p.getInventory().getItem(i);
             if (!what.test(s)) continue;

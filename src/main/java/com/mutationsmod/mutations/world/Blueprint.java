@@ -255,7 +255,7 @@ public final class Blueprint {
                 level.addFreshEntityWithPassengers(h);
             }
             case "boss" -> {
-                PrisonBoss b = spawn(level, m.arg.equals("zero") ? ModContent.SUBJECT_ZERO.get() : ModContent.WARDEN_DIRECTOR.get(), p);
+                PrisonBoss b = m.arg.equals("zero") ? spawn(level, ModContent.SUBJECT_ZERO.get(), p) : spawn(level, ModContent.WARDEN_DIRECTOR.get(), p);
                 if (b == null) return;
                 b.setHomeTo(p, m.arg.equals("zero") ? 10 : 9);
                 level.addFreshEntityWithPassengers(b);

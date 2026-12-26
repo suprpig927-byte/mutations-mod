@@ -171,7 +171,7 @@ public class HavenMutant extends AbstractVillager {
                 if (d.ready("candy", now, 24000)) {
                     p.setData(com.mutationsmod.mutations.ModAttachments.HAVEN, d.used("candy", now));
                     ItemStack candy = new ItemStack(ModContent.CRYSTAL_CANDY.get(), 2);
-                    if (!p.getInventory().add(candy)) p.drop(candy, false);
+                    p.getInventory().placeItemBackInInventory(candy);
                     say(p, "Here. Don't tell the Cook.");
                 }
                 playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 1.6f);
@@ -196,11 +196,11 @@ public class HavenMutant extends AbstractVillager {
                     say(p, "A lesson is " + TRAINING_COST + " emeralds. I have to eat too.");
                     return true;
                 }
-                if (!p.isCreative()) p.getInventory().clearOrCountMatchingItems(i -> i.is(Items.EMERALD), TRAINING_COST, p.inventoryMenu.getCraftSlots());
+                if (!p.isCreative()) HavenQuests.take(p, i -> i.is(Items.EMERALD), TRAINING_COST);
                 p.setData(com.mutationsmod.mutations.ModAttachments.HAVEN, d.used("train", now));
                 int xp = com.mutationsmod.mutations.mastery.Mastery.xpToNext(data.level());
                 com.mutationsmod.mutations.mastery.Mastery.addXp(p, xp);
-                swing(InteractionHand.MAIN_HAND);
+                swingForAttack(InteractionHand.MAIN_HAND);
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, p.getX(), p.getY() + 1, p.getZ(), 20, 0.4, 0.6, 0.4, 0.2);
                 playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1f, 1f);
                 say(p, "Again! Better! (+" + xp + " mastery XP)");
