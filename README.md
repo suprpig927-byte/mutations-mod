@@ -1,17 +1,18 @@
-# Mutations — v0.21.0 (NeoForge, Minecraft 26.3)
+# Mutations — v0.22.0 (NeoForge, Minecraft 26.3)
 
 Every player is born with a random, permanent mutation. Use your powers to earn mastery XP,
 level up, spend stat points, and evolve secondary mutations.
 See **DESIGN.md** for every mutation, ability and secondary.
 
-## New in v0.21.0: new looks and the Lore Keeper
+## New in v0.22.0: the big rebuild
 
-- **New mutation: Lore Keeper.** Enchant books, learn every enchantment you read, and cast all 43 of them as spells on
-  yourself, on others or on the world. See below.
-- **Detailed 3D models** for the bosses, Failed Experiments and Haven traders.
-- **Mutation looks:** 25 mutations now change how you look, with 3D parts and glowing eyes over your own skin. They're always
-  on (Colossus, Pyro and Host only in their powered-up form). Press **H** to hide or show yours for everyone.
-- **3D weapons:** every mutation weapon and the Shock Baton has a new model and icon.
+- **The Mutant Haven is a whole town** under a glowing Heart Tree, with 12 houses, a market, a forge, a training ring and seven new kinds of resident.
+- **The Containment Prison is a fortress** over an underground panopticon.
+- **Meteor Craters** hold a split meteorite, a drilling rig and an abandoned camp.
+- **Gene Labs** are full compounds: a ruined building, a dome and two basements.
+- **15 new decoration blocks**: glow panels, monitors, glowcaps, Heart Crystal and more.
+- The land is leveled for these builds, they face random directions, and they always keep their distance from each other.
+  Rebuilt places appear only in parts of the world nobody has explored yet.
 
 ## What's in this version
 
@@ -71,7 +72,7 @@ Other controls:
 | `/mutation statpoints set <players> <amount>` | Set unspent stat points |
 | `/mutation stats set <players> <stat> <amount>` | Set a stat directly |
 | `/mutation stats respec <players>` | Free respec (refund all points) |
-| `/mutation lab <mutation>` / `crater` / `haven` / `prison` | Build that structure where you stand |
+| `/mutation lab <mutation>` / `crater` / `haven` / `prison` | Build that structure where you stand (add 0 to 3 to choose which way it faces) |
 
 Testing tip: `/mutation set @s cryo`, `/mutation mastery set @s 50`, then open the screen (M) to roll secondaries.
 
@@ -99,7 +100,7 @@ or build locally with JDK 25: `gradlew.bat build` → `build/libs/mutations-0.3.
 
 Nullite is a green crystal that shuts mutant powers off, like kryptonite.
 
-- **Meteor Craters** are very rare (about one per 1,200 chunks), ~30-block-wide bowls blasted into the overworld surface with a raised rim. A half-buried **Meteorite** core sits in the middle, covered in **Nullite Clusters**; Mutagen Crystal is scattered across the bowl. Ops can call one down with `/mutation crater`.
+- **Meteor Craters** are rare: a 45-block-wide bowl with a split **Meteorite** at the bottom, glowing cracks, **Nullite Clusters** and spires of Mutagen Crystal. A drilling rig stands over it (climb the ladder for a chest), and the crew left tents, a truck and a cabin with loot. Two Failed Experiment spawners. Ops can call one down with `/mutation crater`.
 - **Nullite Clusters**: mine with an iron pickaxe for 1-2 **Nullite Shards**. Like kryptonite, standing within 8 blocks of Nullite suppresses a mutant's powers.
 - **Containment Rods** are found in Gene Lab chests.
 - **Nullite Spear**: Nullite Shard, Nullite Shard, Containment Rod stacked vertically (shards on top). A real spear (jab and charge attacks), between iron and diamond. Repaired with Nullite Shards.
@@ -149,12 +150,13 @@ Each base mutation has a Catalyst, found in the vault of that mutation's Gene La
 
 ## Abandoned Gene Labs
 
-Rare ruined research labs on the overworld surface (about one per 400 chunks), each built to study one mutation and decorated for it.
+Ruined research compounds, each built to study one mutation and decorated for it.
 
-- **Surface:** a crumbling white lab building with broken windows and debris. A stairwell leads down.
-- **Specimen hall:** rows of two-block-tall **Specimen Chambers** (glass tubes of glowing fluid in the lab's mutation color, a subject floating inside; about a third are smashed open and empty) and two **Failed Experiment** spawners. Two sealed chambers flank the vault chest.
-- **Research room:** bookshelves, desks, two lecterns with **Research Notes**, a loot chest (Mastery Tomes, Containment Rods, Mutagen, sometimes a Nullite Shard) and sometimes an abandoned Gene Splicer.
-- **Vault:** behind an iron door (press the button beside it): the lab's **Catalyst**, a Mastery Tome, Mutagen Crystals, the lab's research note and sometimes a Containment Rod.
+- **Surface:** a fenced yard with a two-story ruin, shipping containers (one is open), a radio mast and a glass dome. The main stair is in the lobby; a ladder shaft goes down from the dome.
+- **Basement 1:** dormitory, canteen, decontamination, security room, records library with **Research Notes**, surgery with a Gene Splicer, and generators.
+- **Basement 2** (stair at the end of the corridor): the specimen hall with giant tanks and a catwalk, the reactor, and the vault.
+- **Vault:** behind iron doors (press the button beside them): the lab's **Catalyst**, a Mastery Tome, Mutagen Crystals, the lab's research note and sometimes a Containment Rod.
+- Five Failed Experiment spawners and eight loot chests are spread through the building.
 - Ops can build one with `/mutation lab <mutation>`.
 
 ## Failed Experiments
@@ -175,27 +177,36 @@ A two-block-tall glass tube of glowing Mutagen fluid with a subject floating ins
 
 ## Mutant Haven
 
-A hidden cave village. Look for a small mossy rock outcrop on the surface. A spiral stair leads down into a big glowing cavern with a campfire plaza, a Gene Splicer, a pond, a mushroom patch and five huts. Each hut belongs to a Haven Mutant trader. Every trader has their own look (skin tone and hair), dressed for their job:
+A hidden town. Look for a mossy rock outcrop with a doorway on the surface. A winding stair leads 48 blocks down to a guarded tunnel and a huge cavern. Monsters can't spawn here.
 
-| Trader | Sells |
+| Resident | What they do |
 |---|---|
-| Quartermaster | Mutagen Ore, Ingots and Crystals, Nullite Shards |
+| The Elder | Gives you jobs, one at a time (see below) |
+| Quartermaster | Sells Mutagen Crystals and Ingots, Nullite Shards, Containment Rods |
 | Archivist | Mastery Tomes |
-| Keeper | Its own mutation's Catalyst (64 emeralds + 32 crystals), Specimen Chambers |
+| Keeper | One mutation's Catalyst (64 emeralds + 32 crystals), Specimen Chambers |
 | Cartographer | Gene Lab, Meteor Crater and Containment Prison maps |
 | Cook | Haven food: Glowcap Stew, Cave Loaf, Crystal Candy, Smoked Blindfish |
+| Gene-Smith | One mutation weapon, Mutagen Ingots, Containment Suit pieces |
+| Healer | Heals you to full and clears bad effects, free, once a minute. Otherwise sells potions |
+| Beast Handler | Wolves, wolf armor, saddles, leads, name tags |
+| Trainer | One lesson a day for 12 emeralds: enough mastery XP for a level |
+| Haven Guards | Fight any monster that gets in |
+| Mutant Kids | Play in the plaza, and share candy once a day |
 
-Haven food is just food. It has no powers. Ops can build a Haven with `/mutation haven`.
+**The Elder's jobs**, in order: bring 12 Mutagen Crystals; defeat 5 Failed Experiments; bring 16 bread; bring 3 Nullite Shards; bring a written book from a lab; defeat the Warden-Director (reward: **your own mutation's Catalyst**); defeat Subject Zero. Click the Elder to get a job, check on it, and hand it in. After all seven, the first five repeat.
+
+Haven food is just food. It has no powers. Ops can build a Haven with `/mutation haven`; stand where you want the entrance.
 
 ## Containment Prison
 
 A rare prison built to hold mutants, with two separate boss fights.
 
-1. **Guard tower** on the surface. A spiral stair leads down.
-2. **Cell block.** Two rows of barred cells, some broken open, with Failed Experiment spawners and loot. Two **Inhibitor Fields** in the ceiling switch your powers off here.
-3. **Director's office.** This is where you fight the **Warden-Director** (220 HP). He wears a full Containment Suit and swings a **Shock Baton** about every 2 seconds; each hit jolts you with a moment of Slowness. Every 12 seconds or so he lunges at you from range, and he releases 2 Failed Experiments at 66% and again at 33% health.
+1. **The fortress.** Four searchlight towers with ladders, a gatehouse, a yard and a central keep. The keep has an armory, barracks upstairs and a control room at the very top. A stair in the middle of the ground floor leads down.
+2. **The panopticon.** Three rings of cells around a guard tower, joined by ladders. Some cells are open, with loot or Failed Experiment spawners. The **Inhibitor Field** on the tower roof switches your powers off here. There's a door and a ladder inside the tower.
+3. **Director's office**, through a tunnel on one side. This is where you fight the **Warden-Director** (220 HP). He wears a full Containment Suit and swings a **Shock Baton** about every 2 seconds; each hit jolts you with a moment of Slowness. Every 12 seconds or so he lunges at you from range, and he releases 2 Failed Experiments at 66% and again at 33% health.
    - **Drops:** the **Director's Keycard**, his **Shock Baton** (an iron-tier club that slows what it hits), the **Overseer's Spear** (a stronger spear whose suppression lasts twice as long), Nullite and a Mastery Tome.
-4. **The deep cell.** A stair leads down to a sealed **Containment Gate**. Right-click it with the Keycard to open it. Inside is **Subject Zero** (300 HP), who switches power every 8 seconds and uses it every 3–6 seconds:
+4. **The deep cell**, on the opposite side, behind a sealed **Containment Gate**. Right-click it with the Keycard to open it. Inside is **Subject Zero** (300 HP), who switches power every 8 seconds and uses it every 3–6 seconds:
    - **Pyro:** shoots two fireballs.
    - **Cryo:** fires a freezing line that slows you.
    - **Stormcaller:** calls lightning.

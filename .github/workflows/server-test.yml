@@ -40,7 +40,7 @@ jobs:
             python3 - "$CMDS" <<'PY' > rcon.log 2>&1
           import sys, time
           from mcrcon import MCRcon
-          with MCRcon("127.0.0.1", "test", port=25575) as m:
+          with MCRcon("127.0.0.1", "test", port=25575, timeout=90) as m:
               for c in sys.argv[1].split(";"):
                   c = c.strip()
                   if c.startswith("wait "):
