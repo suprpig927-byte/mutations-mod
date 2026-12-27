@@ -130,7 +130,7 @@ public class MutationsClient {
         NeoForge.EVENT_BUS.addListener(MutationsClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(MutationsClient::onRenderFrame);
         NeoForge.EVENT_BUS.addListener(FirstPersonTendrils::onSubmit);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, com.mutationsmod.mutations.client.render.BeastRenderer::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false, net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre.class, com.mutationsmod.mutations.client.render.BeastRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHandEvent e) -> {
             Player me = Minecraft.getInstance().player;                    // no human arm while you're something else
             if (me != null && e.getItemStack().isEmpty() && com.mutationsmod.mutations.ability.extra.TransformerPower.form(me.getData(ModAttachments.DATA)) != com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN) e.setCanceled(true);
