@@ -48,10 +48,29 @@ public final class MeshModels {
     }
 
     /** Forget everything, so a resource reload picks up changed files. */
-    public static void clear() { CACHE.clear(); }
+    public static void clear() { CACHE.clear(); BEASTS.clear(); }
 
     public static Mesh get(ResourceManager resources, String name) {
         return CACHE.computeIfAbsent(name, n -> load(resources, n));
+    }
+
+    /** A creature with its own set of moving parts. */
+    public record Beast(Identifier texture, Identifier glowTexture, BeastModel solid, BeastModel clear, BeastModel glow) {}
+    private static final Map<String, Beast> BEASTS = new HashMap<>();
+
+    public static Beast beast(ResourceManager resources, String name) {
+        return BEASTS.computeIfAbsent(name, n -> {
+            Map<String, Group> groups = new LinkedHashMap<>();
+            read(resources, n, groups);
+            return new Beast(texture(n), texture(n + "_glow"), beastModel(groups, 0), beastModel(groups, 1), beastModel(groups, 2));
+        });
+    }
+
+    private static BeastModel beastModel(Map<String, Group> groups, int set) {
+        if (set != 0 && groups.values().stream().allMatch(g -> g.sets.get(set).isEmpty())) return null;
+        Map<String, ModelPart> parts = new LinkedHashMap<>();
+        groups.forEach((name, g) -> parts.put(name, part(g, set, Map.of())));
+        return new BeastModel(new ModelPart(List.of(), parts), parts);
     }
 
     private static final class Group {
@@ -64,6 +83,11 @@ public final class MeshModels {
     private static Mesh load(ResourceManager resources, String name) {
         Map<String, Group> groups = new LinkedHashMap<>();
         PIVOTS.forEach((part, pivot) -> groups.put(part, new Group(pivot)));
+        read(resources, name, groups);
+        return new Mesh(texture(name), texture(name + "_glow"), build(groups, 0), build(groups, 1), build(groups, 2));
+    }
+
+    private static void read(ResourceManager resources, String name, Map<String, Group> groups) {
         Identifier file = Identifier.fromNamespaceAndPath(MutationsMod.MODID, "mesh/" + name + ".mesh");
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(resources.open(file)))) {
             int parts = in.readInt();
@@ -83,7 +107,6 @@ public final class MeshModels {
         } catch (IOException e) {
             throw new IllegalStateException("Could not read model " + file, e);
         }
-        return new Mesh(texture(name), texture(name + "_glow"), build(groups, 0), build(groups, 1), build(groups, 2));
     }
 
     private static Identifier texture(String name) {

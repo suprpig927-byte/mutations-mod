@@ -138,7 +138,15 @@ public enum Mutation {
     LORE_KEEPER("Lore Keeper", 0xFFFFC24A,
             "You enchant books with no table or lapis, learn every enchantment you read, and cast them as spells on yourself, on others, or on the world.",
             "You're paper-thin: 3 fewer hearts, and being on fire burns away your Ink.",
-            List.of(ActiveAbility.CAST_SPELL, ActiveAbility.TURN_PAGE, ActiveAbility.INSCRIBE));
+            List.of(ActiveAbility.CAST_SPELL, ActiveAbility.TURN_PAGE, ActiveAbility.INSCRIBE)),
+    CONJURER("Conjurer", 0xFF8AFFC8,
+            "You're bonded to spirit creatures that fight for you, two at a time. More answer as your mastery grows, and they grow stronger with you.",
+            "Your own hits deal 40% less damage. When a spirit falls you lose 2 hearts, and it can't return for 60 seconds.",
+            List.of(ActiveAbility.CONJURE, ActiveAbility.CHOOSE_SPIRIT, ActiveAbility.SPIRIT_COMMAND)),
+    TRANSFORMER("Transformer", 0xFFFF5AA8,
+            "Defeat 3 of a creature to learn its DNA, then turn into it: its body, its size and its powers. You start with the Wolf.",
+            "Being transformed drains your Stability. At zero you snap back, worn out for 10 seconds. You can't use weapons or tools while transformed.",
+            List.of(ActiveAbility.TRANSFORM, ActiveAbility.CHOOSE_FORM, ActiveAbility.FORM_POWER));
 
     private final String displayName;
     private final int color;

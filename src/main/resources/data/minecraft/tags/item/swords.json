@@ -31,6 +31,8 @@
     "mutations:scale_hammer",
     "mutations:gavel_of_collections",
     "mutations:master_key",
-    "mutations:spellquill"
+    "mutations:spellquill",
+    "mutations:calling_bell",
+    "mutations:gene_claw"
   ]
 }

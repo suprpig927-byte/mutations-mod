@@ -193,7 +193,21 @@ public enum ActiveAbility {
     TURN_PAGE("Turn the Page", "Tap for your next spell (sneak for the last one), or hold to open the Grimoire and choose.", 0),
     INSCRIBE("Inscribe", "Hold a plain book and spend 5 levels: it becomes a random enchanted book, and you learn its spell.", 30),
     COMBINE_PAGES("Combine Pages", "Cast your last two spells at once for the Ink of one.", 20),
-    COPY_SPELL("Copy", "Hold a plain book to copy your open spell into it, at level I.", 300);
+    COPY_SPELL("Copy", "Hold a plain book to copy your open spell into it, at level I.", 300),
+
+    // Conjurer
+    CONJURE("Conjure", "Call your chosen spirit. It fights beside you until it falls. Use it again to send that spirit home.", 5),
+    CHOOSE_SPIRIT("Choose Spirit", "Tap for your next spirit (sneak for the last one), or hold to see them all and choose.", 0),
+    SPIRIT_COMMAND("Command Spirits", "Your spirits attack what you're looking at and use their big moves. Sneak to call them back to you.", 12),
+    SPIRIT_RIDE("Spirit Ride", "Ride your Stonehorn, Lantern Stag or Thornback Bear for 30 seconds, faster than a horse.", 60),
+    TRADE_PLACES("Trade Places", "Swap places with the spirit nearest to where you're looking.", 10),
+
+    // Transformer
+    TRANSFORM("Transform", "Turn into your chosen form, or back to human.", 2),
+    CHOOSE_FORM("Choose Form", "Tap for the next form you know (sneak for the last one), or hold to see them all and choose.", 0),
+    FORM_POWER("Form Power", "Use the power of the form you're in. As a human: Beast Claw, one heavy swipe.", 8),
+    QUICK_CHANGE("Quick Change", "Swap straight to your last form with a burst that knocks enemies back.", 15),
+    HYBRID("Hybrid", "For 20 seconds Form Power also uses the power of a second form you know.", 90);
 
     private final String displayName;
     private final String description;

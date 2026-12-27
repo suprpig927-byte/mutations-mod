@@ -341,7 +341,27 @@ public enum Secondary {
     RARE_EDITIONS(LORE_KEEPER, "Rare Editions", "Inscribe can write treasure enchantments like Mending and Frost Walker, but never curses."),
     OVERDUE(LORE_KEEPER, "Overdue", "Mobs you kill with a spell drop double XP."),
     COMBINE_PAGES(LORE_KEEPER, "Combine Pages", "Cast your last two spells at once for the Ink of one.", ActiveAbility.COMBINE_PAGES),
-    COPY_SPELL(LORE_KEEPER, "Copy", "Hold a plain book to copy a spell you know into it, at level I.", ActiveAbility.COPY_SPELL);
+    COPY_SPELL(LORE_KEEPER, "Copy", "Hold a plain book to copy a spell you know into it, at level I.", ActiveAbility.COPY_SPELL),
+
+    // Conjurer
+    THIRD_BOND(CONJURER, "Third Bond", "Three spirits can be out at once."),
+    SHARED_STRENGTH(CONJURER, "Shared Strength", "You deal normal damage while a spirit is out."),
+    GENTLE_PARTING(CONJURER, "Gentle Parting", "A fallen spirit costs you no health and returns in 30 seconds."),
+    OLD_FRIENDS(CONJURER, "Old Friends", "Your spirits have 40% more health."),
+    PACK_TACTICS(CONJURER, "Pack Tactics", "Spirits deal 30% more damage to an enemy another spirit is fighting."),
+    WATCHFUL_SPIRITS(CONJURER, "Watchful Spirits", "While a spirit is out, enemies you can't see within 16 blocks glow."),
+    SPIRIT_RIDE(CONJURER, "Spirit Ride", "Ride your Stonehorn, Lantern Stag or Thornback Bear for 30 seconds.", ActiveAbility.SPIRIT_RIDE),
+    TRADE_PLACES(CONJURER, "Trade Places", "Swap places with a spirit.", ActiveAbility.TRADE_PLACES),
+
+    // Transformer
+    STABLE_GENES(TRANSFORMER, "Stable Genes", "Stability lasts twice as long."),
+    FAST_LEARNER(TRANSFORMER, "Fast Learner", "Learn a form from 1 defeat instead of 3."),
+    FRESH_SKIN(TRANSFORMER, "Fresh Skin", "Changing form heals you 2 hearts, at most once every 10 seconds."),
+    LEFTOVERS(TRANSFORMER, "Leftovers", "Keep a trait of your last form for 15 seconds as a human, like climbing or fire resistance."),
+    SOFT_LANDING(TRANSFORMER, "Soft Landing", "Running out of Stability no longer wears you out."),
+    NATURAL_WEAPONS(TRANSFORMER, "Natural Weapons", "Your forms' attacks and powers deal 30% more damage."),
+    QUICK_CHANGE(TRANSFORMER, "Quick Change", "Swap straight to your last form with a burst.", ActiveAbility.QUICK_CHANGE),
+    HYBRID(TRANSFORMER, "Hybrid", "Form Power also uses a second form's power for 20 seconds.", ActiveAbility.HYBRID);
 
     private final Mutation base;
     private final String displayName;

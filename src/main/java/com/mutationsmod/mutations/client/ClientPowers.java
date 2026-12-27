@@ -114,7 +114,16 @@ public final class ClientPowers {
         }
 
         // Wall climbing (Host, or Copycat after killing a spider).
-        boolean climber = d.has(Mutation.HOST) || d.timer(Chameleon.Trait.CLIMB.timer()) > now;
+        if (d.has(Mutation.TRANSFORMER) && !flying) {
+            var f = com.mutationsmod.mutations.ability.extra.TransformerPower.form(d);
+            if (f == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.BLAZE && mc.options.keyJump.isDown() && !p.onGround() && !p.isInWater()) {
+                p.setDeltaMovement(dm.x, Math.max(dm.y, 0.12), dm.z);
+                p.resetFallDistance();
+                dm = p.getDeltaMovement();
+            }
+        }
+        boolean climber = d.has(Mutation.HOST) || (d.has(Mutation.TRANSFORMER)
+                && com.mutationsmod.mutations.ability.extra.TransformerPower.has(d, com.mutationsmod.mutations.ability.extra.TransformerPower.Form.SPIDER, now)) || d.timer(Chameleon.Trait.CLIMB.timer()) > now;
         if (climber && p.horizontalCollision && mc.options.keyUp.isDown() && !flying) {
             boolean bonded = d.timer("bonded") > 0 || !d.has(Mutation.HOST);
             double up = (d.has(Secondary.WALL_CRAWLER) ? 0.3 : 0.2) * (bonded ? 1.0 : 0.6);

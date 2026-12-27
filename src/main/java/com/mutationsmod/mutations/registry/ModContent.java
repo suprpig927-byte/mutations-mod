@@ -60,6 +60,9 @@ public final class ModContent {
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<com.mutationsmod.mutations.entity.FeatherDart>>
             FEATHER_DART = ENTITIES.registerEntityType("feather_dart", com.mutationsmod.mutations.entity.FeatherDart::new,
             net.minecraft.world.entity.MobCategory.MISC, b -> b.sized(0.25f, 0.25f).clientTrackingRange(8).updateInterval(1).noLootTable());
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<com.mutationsmod.mutations.entity.SpiritBeast>>
+            SPIRIT_BEAST = ENTITIES.registerEntityType("spirit_beast", com.mutationsmod.mutations.entity.SpiritBeast::new,
+            net.minecraft.world.entity.MobCategory.MISC, b -> b.sized(1f, 1.3f).clientTrackingRange(10).updateInterval(2).noLootTable());
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MutationsMod.MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MutationsMod.MODID);
 
@@ -191,6 +194,8 @@ public final class ModContent {
     public static final DeferredItem<Item> SIZE_CRYSTAL = ITEMS.registerSimpleItem("size_crystal", p -> catalyst(p, "Micro", "Instant size shifts, and being big costs no extra hunger"));
     public static final DeferredItem<Item> GOLDEN_LEDGER = ITEMS.registerSimpleItem("golden_ledger", p -> catalyst(p, "Tax Man", "Collect twice as much Revenue, and keep half of it when you die"));
     public static final DeferredItem<Item> FIRST_PAGE = ITEMS.registerSimpleItem("first_page", p -> catalyst(p, "Lore Keeper", "Hold 200 Ink, and your spells act one level higher"));
+    public static final DeferredItem<Item> SPIRIT_MASK = ITEMS.registerSimpleItem("spirit_mask", p -> catalyst(p, "Conjurer", "Command Spirits recharges twice as fast"));
+    public static final DeferredItem<Item> HELIX_VIAL = ITEMS.registerSimpleItem("helix_vial", p -> catalyst(p, "Transformer", "Stability refills twice as fast"));
     public static final DeferredItem<Item> GOLDEN_DEED = ITEMS.registerSimpleItem("golden_deed", p -> catalyst(p, "Landlord", "Own up to 6 chunks, and rent is doubled"));
     /** A Fierce Wings razor feather (the projectile's look; also a plain crafting feather). */
     public static final DeferredItem<Item> HAWK_FEATHER = ITEMS.registerSimpleItem("hawk_feather");
@@ -348,6 +353,8 @@ public final class ModContent {
                 out.accept(GOLDEN_LEDGER.get());
                 out.accept(GOLDEN_DEED.get());
                 out.accept(FIRST_PAGE.get());
+                out.accept(SPIRIT_MASK.get());
+                out.accept(HELIX_VIAL.get());
                 out.accept(HAWK_FEATHER.get());
             }).build());
 
@@ -364,6 +371,8 @@ public final class ModContent {
         BLOCKS.register(modBus);
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
                 e.put(FAILED_EXPERIMENT.get(), com.mutationsmod.mutations.entity.FailedExperiment.createAttributes().build()));
+        modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
+                e.put(SPIRIT_BEAST.get(), com.mutationsmod.mutations.entity.SpiritBeast.createAttributes().build()));
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
                 e.put(HAVEN_MUTANT.get(), com.mutationsmod.mutations.entity.HavenMutant.createAttributes().build()));
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> {

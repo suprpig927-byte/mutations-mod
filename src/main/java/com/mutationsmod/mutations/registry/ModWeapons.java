@@ -88,6 +88,9 @@ public final class ModWeapons {
 
     public static final DeferredItem<MutantWeapon> SPELLQUILL = melee("spellquill", Mutation.LORE_KEEPER, Kind.SPELLQUILL, 2.5f, -2.2f);
 
+    public static final DeferredItem<MutantWeapon> CALLING_BELL = melee("calling_bell", Mutation.CONJURER, Kind.BELL, 3.5f, -2.6f);
+    public static final DeferredItem<MutantWeapon> GENE_CLAW = melee("gene_claw", Mutation.TRANSFORMER, Kind.CLAW, 2.0f, -1.8f);
+
     private static DeferredItem<EchoBowItem> registerBow() {
         DeferredItem<EchoBowItem> item = ModContent.ITEMS.registerItem("echo_bow", EchoBowItem::new,
                 p -> p.durability(600).enchantable(14).repairable(MUTANT_MATERIAL.repairItems()).rarity(Rarity.RARE));

@@ -21,7 +21,7 @@ public final class Looks {
             Mutation.HOST, Mutation.FIERCE_WINGS, Mutation.SHADOW, Mutation.RADIATION, Mutation.LUMINARY, Mutation.MAGNETAR,
             Mutation.VENOM, Mutation.VERDANT, Mutation.EARTHSHAPER, Mutation.BEASTCALLER, Mutation.CHRONO, Mutation.SWARM,
             Mutation.GRAVITON, Mutation.TIDECALLER, Mutation.CRYSTALLINE, Mutation.ELASTIC, Mutation.SOULBINDER, Mutation.MICRO,
-            Mutation.TAX_MAN, Mutation.LANDLORD, Mutation.LORE_KEEPER);
+            Mutation.TAX_MAN, Mutation.LANDLORD, Mutation.LORE_KEEPER, Mutation.CONJURER, Mutation.TRANSFORMER);
 
     public static void toggle(ServerPlayer p) {
         MutationData d = ModAttachments.get(p);

@@ -324,6 +324,14 @@ public final class AbilityHandler {
             com.mutationsmod.mutations.ability.power.Wings.flap(p);
             return;
         }
+        if (slot >= com.mutationsmod.mutations.ability.extra.TransformerPower.FORM_SLOT) {
+            com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, slot - com.mutationsmod.mutations.ability.extra.TransformerPower.FORM_SLOT);
+            return;
+        }
+        if (slot >= com.mutationsmod.mutations.ability.extra.ConjurerPower.SPIRIT_SLOT) {
+            com.mutationsmod.mutations.ability.extra.ConjurerPower.choose(p, slot - com.mutationsmod.mutations.ability.extra.ConjurerPower.SPIRIT_SLOT);
+            return;
+        }
         if (slot >= com.mutationsmod.mutations.ability.extra.LoreKeeperPower.PAGE_SLOT) {
             com.mutationsmod.mutations.ability.extra.LoreKeeperPower.openPage(p, slot - com.mutationsmod.mutations.ability.extra.LoreKeeperPower.PAGE_SLOT);
             return;

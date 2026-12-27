@@ -47,6 +47,8 @@ public final class Catalysts {
         BY_MUTATION.put(Mutation.MICRO, ModContent.SIZE_CRYSTAL::get);
         BY_MUTATION.put(Mutation.TAX_MAN, ModContent.GOLDEN_LEDGER::get);
         BY_MUTATION.put(Mutation.LORE_KEEPER, ModContent.FIRST_PAGE::get);
+        BY_MUTATION.put(Mutation.CONJURER, ModContent.SPIRIT_MASK::get);
+        BY_MUTATION.put(Mutation.TRANSFORMER, ModContent.HELIX_VIAL::get);
         BY_MUTATION.put(Mutation.LANDLORD, ModContent.GOLDEN_DEED::get);
     }
 

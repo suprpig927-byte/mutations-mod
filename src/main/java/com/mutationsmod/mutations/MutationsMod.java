@@ -47,6 +47,8 @@ public class MutationsMod {
         game.addListener(com.mutationsmod.mutations.ability.extra.ChronoPower::onLoad);
         game.addListener(com.mutationsmod.mutations.ability.extra.LandlordPower::onFinalizeSpawn);
         game.addListener(com.mutationsmod.mutations.ability.extra.LoreKeeperPower::onUseItem);
+        game.addListener(com.mutationsmod.mutations.ability.extra.TransformerPower::onUseItem);
+        game.addListener(com.mutationsmod.mutations.ability.extra.TransformerPower::onBreakSpeed);
         game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onImpact);
         game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onBreak);
         game.addListener(com.mutationsmod.mutations.ability.extra.SpellEvents::onExplosion);
@@ -58,6 +60,7 @@ public class MutationsMod {
             if (e.getLevel().isClientSide()) return;
             com.mutationsmod.mutations.ability.extra.BeastcallerPower.onInteract(e);
             if (!e.isCanceled()) com.mutationsmod.mutations.ability.extra.MicroPower.onInteract(e);
+            if (!e.isCanceled()) com.mutationsmod.mutations.ability.extra.TransformerPower.onInteract(e);
             if (!e.isCanceled() && e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) com.mutationsmod.mutations.ability.extra.TaxManPower.onVillagerInteract(sp, e.getTarget());
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {

@@ -34,6 +34,8 @@ public enum Ultimate {
     TAX_SEASON(Mutation.TAX_MAN, "Tax Season", "For 20 seconds every mob within 24 blocks takes damage each second, every one that dies drops emeralds, and your Revenue fills up.", 400),
     FORECLOSURE(Mutation.LANDLORD, "Foreclosure", "For 20 seconds everything within 24 blocks counts as your Property, hostile mobs near you are evicted every second, and you have Strength II and Resistance II.", 400),
     ENDLESS_LIBRARY(Mutation.LORE_KEEPER, "The Endless Library", "For 20 seconds hundreds of books circle you: spells cost no Ink, and each cast hits every enemy or helps every ally within 16 blocks.", 400),
+    GREAT_WYRM(Mutation.CONJURER, "The Great Wyrm", "A huge spirit dragon circles above you for 25 seconds, breathing spirit fire on your enemies. Blocks aren't damaged.", 500),
+    APEX_CHIMERA(Mutation.TRANSFORMER, "Apex Chimera", "For 20 seconds you're every form at once: you fly, hit hard, and use any form's power again and again.", 400),
     CONSUME(Mutation.HOST, "Consume", "The organism takes over: tendrils seize up to 5 nearby mobs and devour them, healing you for each.", 40);
 
     public static final int LEVEL = 75;

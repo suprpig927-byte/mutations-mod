@@ -26,7 +26,7 @@ public final class ExtraPowers {
         for (ExtraPower p : List.of(new ShadowPower(), new RadiationPower(), new LuminaryPower(), new MagnetarPower(), new VenomPower(),
                 new VerdantPower(), new EarthshaperPower(), new BeastcallerPower(), new ChronoPower(), new SwarmPower(), new GravitonPower(),
                 new TidecallerPower(), new CrystallinePower(), new ElasticPower(), new SoulbinderPower(), new MicroPower(),
-                new TaxManPower(), new LandlordPower(), new LoreKeeperPower())) {
+                new TaxManPower(), new LandlordPower(), new LoreKeeperPower(), new ConjurerPower(), new TransformerPower())) {
             POWERS.put(p.mutation(), p);
         }
     }

@@ -117,6 +117,9 @@ public class MutationsClient {
                     new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "failed_burning", m -> "failed_" + m.power().id(), 0.5f, true));
             e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.HAVEN_MUTANT.get(), ctx ->
                     new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "npc_quartermaster", m -> "npc_" + m.role().id(), 0.5f, false));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.SPIRIT_BEAST.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.BeastRenderer<>(ctx, "spirit_emberfox", m -> "spirit_" + m.kind().id(),
+                            m -> switch (m.kind()) { case GREAT_WYRM -> 1.7f; case THORNBACK_BEAR, STONEHORN -> 1.2f; default -> 1f; }, 0.6f));
             e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.WARDEN_DIRECTOR.get(), ctx ->
                     new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "warden_director", m -> "warden_director", 0.6f, false));
             e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.SUBJECT_ZERO.get(), ctx ->
@@ -127,6 +130,11 @@ public class MutationsClient {
         NeoForge.EVENT_BUS.addListener(MutationsClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(MutationsClient::onRenderFrame);
         NeoForge.EVENT_BUS.addListener(FirstPersonTendrils::onSubmit);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, com.mutationsmod.mutations.client.render.BeastRenderer::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHandEvent e) -> {
+            Player me = Minecraft.getInstance().player;                    // no human arm while you're something else
+            if (me != null && e.getItemStack().isEmpty() && com.mutationsmod.mutations.ability.extra.TransformerPower.form(me.getData(ModAttachments.DATA)) != com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN) e.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener(ColossusLayer::onRenderPre);
         NeoForge.EVENT_BUS.addListener(ColossusLayer::onRenderPost);
     }
@@ -193,6 +201,12 @@ public class MutationsClient {
                     } else {
                         state.setRenderData(StormRenderData.KEY, null);
                     }
+                    // Transformer: another body entirely.
+                    var form = hd.has(Mutation.TRANSFORMER) ? com.mutationsmod.mutations.ability.extra.TransformerPower.form(hd) : com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN;
+                    state.setRenderData(com.mutationsmod.mutations.client.render.BeastRenderer.FormData.KEY, form == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN ? null
+                            : new com.mutationsmod.mutations.client.render.BeastRenderer.FormData("form_" + form.id(), form.model,
+                                    switch (form) { case PHANTOM -> 0.45f; case GUARDIAN -> 0.5f; default -> 0f; },
+                                    form == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.PHANTOM && !hostPlayer.onGround() ? -hostPlayer.getXRot() * 0.6f : 0f));
                     // 3D looks over the player's own skin.
                     state.setRenderData(com.mutationsmod.mutations.client.render.LookRenderData.KEY, com.mutationsmod.mutations.client.render.LookLayer.compute(
                             hostPlayer, hd, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));
@@ -287,7 +301,7 @@ public class MutationsClient {
         }
         List<ActiveAbility> mine = mc.player.getData(ModAttachments.DATA).actives();
         for (int i = 0; i < ABILITY_KEYS.length; i++) {
-            if (i < mine.size() && mine.get(i) == ActiveAbility.TURN_PAGE) {
+            if (i < mine.size() && (mine.get(i) == ActiveAbility.TURN_PAGE || mine.get(i) == ActiveAbility.CHOOSE_SPIRIT || mine.get(i) == ActiveAbility.CHOOSE_FORM)) {
                 // A tap turns the page; holding the key opens the whole Grimoire.
                 while (ABILITY_KEYS[i].consumeClick()) if (pageHeld < 0) pageHeld = 0;
                 if (pageHeld < 0) continue;
@@ -296,7 +310,8 @@ public class MutationsClient {
                     pageHeld = -1;
                 } else if (++pageHeld >= 7) {
                     pageHeld = -1;
-                    mc.gui.setScreen(new GrimoireScreen());
+                    MutationData md = mc.player.getData(ModAttachments.DATA);
+                    mc.gui.setScreen(mine.get(i) == ActiveAbility.CHOOSE_SPIRIT ? WheelScreen.spirits(md) : mine.get(i) == ActiveAbility.CHOOSE_FORM ? WheelScreen.forms(md) : new GrimoireScreen());
                 }
                 continue;
             }

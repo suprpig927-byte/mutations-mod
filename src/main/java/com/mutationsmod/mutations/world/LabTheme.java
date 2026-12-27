@@ -42,6 +42,8 @@ public record LabTheme(Block accent, Block floor, Block tankFill, Block light, B
             case MICRO -> new LabTheme(Blocks.CONCRETE.lightBlue(), Blocks.CONCRETE.white(), Blocks.PACKED_ICE, Blocks.SEA_LANTERN, Blocks.IRON_BARS, Blocks.STAINED_GLASS.lightBlue());
             case TAX_MAN -> new LabTheme(Blocks.CONCRETE.green(), Blocks.POLISHED_ANDESITE, Blocks.EMERALD_BLOCK, Blocks.LANTERN, Blocks.LECTERN, Blocks.STAINED_GLASS.lime());
             case LORE_KEEPER -> new LabTheme(Blocks.CHISELED_BOOKSHELF, Blocks.DARK_OAK_PLANKS, Blocks.BOOKSHELF, Blocks.LANTERN, Blocks.LECTERN, Blocks.STAINED_GLASS.blue());
+            case CONJURER -> new LabTheme(Blocks.MOSS_BLOCK, Blocks.MOSSY_COBBLESTONE, Blocks.AMETHYST_BLOCK, Blocks.LANTERN, Blocks.AZALEA, Blocks.STAINED_GLASS.cyan());
+            case TRANSFORMER -> new LabTheme(Blocks.CONCRETE.pink(), Blocks.POLISHED_DEEPSLATE, Blocks.BONE_BLOCK, Blocks.PEARLESCENT_FROGLIGHT, Blocks.BONE_BLOCK, Blocks.STAINED_GLASS.pink());
             case LANDLORD -> new LabTheme(Blocks.BRICKS, Blocks.SPRUCE_PLANKS, Blocks.BOOKSHELF, Blocks.LANTERN, Blocks.BARREL, Blocks.GLASS);
         };
     }

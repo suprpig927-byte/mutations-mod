@@ -68,7 +68,7 @@ public class LookLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             if (!show) continue;
             names.add(m.name().toLowerCase(Locale.ROOT));
             circling |= switch (m) {
-                case CHRONO, SWARM, GRAVITON, LORE_KEEPER, SHADOW -> true;
+                case CHRONO, SWARM, GRAVITON, LORE_KEEPER, SHADOW, CONJURER, TRANSFORMER -> true;
                 default -> false;
             };
             if (m == Mutation.FIERCE_WINGS) {

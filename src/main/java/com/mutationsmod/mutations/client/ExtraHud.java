@@ -45,6 +45,17 @@ public final class ExtraHud {
             if (page != null) out.add("Open page: " + com.mutationsmod.mutations.ability.extra.LoreKeeperPower.name(p.registryAccess(), page.getKey(), page.getValue()).getString()
                     + "  (" + com.mutationsmod.mutations.ability.extra.LoreKeeperPower.cost(p.registryAccess(), page.getKey(), page.getValue()) + " Ink)");
         }
+        if (d.has(Mutation.CONJURER)) {
+            var k = com.mutationsmod.mutations.ability.extra.ConjurerPower.chosen(d);
+            long wait = com.mutationsmod.mutations.ability.extra.ConjurerPower.fallenUntil(d, k) - now;
+            out.add("Spirit: " + k.title + (wait > 0 ? "  (recovering, " + (wait + 19) / 20 + "s)" : ""));
+        }
+        if (d.has(Mutation.TRANSFORMER)) {
+            var f = com.mutationsmod.mutations.ability.extra.TransformerPower.form(d);
+            out.add("Stability " + meter(d, "stability") * 100 / com.mutationsmod.mutations.ability.extra.TransformerPower.FULL + "%");
+            out.add("Form: " + f.title + "  (chosen: " + com.mutationsmod.mutations.ability.extra.TransformerPower.chosen(d).title + ")");
+            if (d.timer("hybrid") > now) out.add("Hybrid: + " + com.mutationsmod.mutations.ability.extra.TransformerPower.Form.byId(meter(d, "hybrid_form")).title);
+        }
         if (d.has(Mutation.MICRO)) {
             int s = MicroPower.size(d);
             out.add("Size: " + (s == MicroPower.TINY ? "tiny" : s == MicroPower.BIG ? "big" : "normal"));
