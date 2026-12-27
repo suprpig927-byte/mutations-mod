@@ -223,6 +223,49 @@ def tower(b,st):
     for y in range(1,11): q.set(5,y,5,'ladder[facing=west]') if False else q.set(4,y,5,'ladder[facing=north]')
     q.set(4,11,5,'air'); q.door(4,1,2,'south',wd); q.set(5,1,3,'barrel[facing=up]'); q.set(3,3,3,'air'); q.fill(4,5,2,4,6,2,'glass_pane'); q.set(4,7,3,'air'); q.set(4,3,1,f'{wd}_stairs[facing=south,half=top]'); q.set(3,5,3,'wall_torch[facing=south]'); q.set(3,1,3,'fletching_table'); 
     q.jig.append((6,0,0,'up_north','minecraft:village/common/iron_golem','ground')); q.entrance(4); return q
+CW={'north':'east','east':'south','south':'west','west':'north'}
+def turn_state(b,k):
+    if '[' not in b: return b
+    n,p=b[:-1].split('['); o=[]
+    for t in p.split(','):
+        a,v=t.split('=')
+        for _ in range(k):
+            if a=='facing' and v in CW: v=CW[v]
+            elif a=='axis' and v in 'xz': v='z' if v=='x' else 'x'
+        o.append(a+'='+v)
+    return n+'['+','.join(o)+']'
+def paste(t,q,x0,z0,k):
+    """copy a building into a bigger plan, turned k quarter turns clockwise, with its corner at x0,z0"""
+    W=max(p[0] for p in q.d)+1; D=max(p[2] for p in q.d)+1
+    f=[lambda x,z:(x,z),lambda x,z:(D-1-z,x),lambda x,z:(W-1-x,D-1-z),lambda x,z:(z,W-1-x)][k]
+    for (x,y,z),b in q.d.items(): a,c=f(x,z); t.set(x0+a,y,z0+c,turn_state(b,k))
+    for x,y,z,o,p,e in q.jig:
+        a,c=f(x,z)
+        if e!='entrance': t.jig.append((x0+a,y,z0+c,o,p,e))
+        else: t.fronts.append((x0+a,1,z0+c))
+    for x,y,z,e in q.ents: a,c=f(x,z); t.ents.append((x0+a,y,z0+c,e))
+    for x,y,z,m in q.m: a,c=f(x,z); t.m.append((x0+a,y,z0+c,m))
+def center(b,st):
+    """the heart of an upgraded village: every special building round a market square, with a street out of each side"""
+    t=B(st,48,26,46); ground(t); t.fronts=[]
+    P_=lambda x,y,z: st['path'] if R(x,y,z)<.85 else st['base']
+    t.fill(0,0,17,47,0,19,P_); t.fill(23,0,0,25,0,45,P_); t.fill(13,0,17,34,0,33,P_)
+    paste(t,hall(b,st),1,2,2); paste(t,mill(b,st),28,0,2); paste(t,clinic(b,st),0,20,1); paste(t,house(b,st,1),35,20,3)
+    m=market(b,st); m.jig=[j for j in m.jig if j[5]!='entrance']; paste(t,m,16,19,0)
+    paste(t,house(b,st,0),1,33,0); paste(t,tower(b,st),13,34,0); paste(t,house(b,st,1),27,33,0)
+    t.set(24,1,23,'bell[attachment=floor,facing=north]')
+    for x,z in((13,21),(34,21),(22,3),(26,15),(22,40),(26,40),(6,20),(41,20)): 
+        if t.get(x,1,z) in(None,'air') and t.get(x,0,z): lamp(t,x,z)
+    for a in range(33): pass
+    for x in range(40,47):          # a kitchen garden in the free corner
+        for z in range(35,43): t.set(x,0,z,'water' if x==43 else 'farmland[moisture=7]'); t.set(x,1,z,'air' if x==43 else ('carrots[age=7]','potatoes[age=7]','beetroots[age=3]')[z%3])
+    for x in range(39,48):
+        for z in range(34,44):
+            if x in(39,47) or z in(34,43): t.set(x,0,z,st['ground']); t.set(x,1,z,st['wd']+'_fence' if (x,z)!=(41,34) else st['wd']+'_fence_gate[facing=north]')
+    t.jig+=[(24,1,0,'north_up',f'minecraft:village/{b}/streets','street'),(24,1,45,'south_up',f'minecraft:village/{b}/streets','street'),(0,1,18,'west_up',f'minecraft:village/{b}/streets','street'),(47,1,18,'east_up',f'minecraft:village/{b}/streets','street')]
+    for x,z in((22,18),(26,30)): t.jig.append((x,0,z,'up_north','minecraft:village/common/cats','ground'))
+    for x,z in((14,18),(33,18)): t.folk(x,0,z,b)
+    return t
 def ids(s): 
     n=s.split('[')[0]; return n if ':' in n else 'minecraft:'+n
 def out(b,name,q):
@@ -232,10 +275,11 @@ def out(b,name,q):
     for x in range(W):                          # clear the space above, so hills and trees don't poke in
         for z in range(D):
             q.d.setdefault((x,0,z),st['ground'])
-            for y in range(1,H if (x,0,z) in q.d else 1): q.d.setdefault((x,y,z),'air')
-    doors=[p for p,v in q.d.items() if '_door[' in v and 'lower' in v]; ent=[j for j in q.jig if j[5]=='entrance'][0]
-    seen=q.reach((ent[0],1,0)); need=[(j[0],j[1]+1,j[2]) for j in q.jig if j[5]!='entrance']+[(x,y,z) for x,y,z,_ in q.ents]
-    bad=[p for p in need if p not in seen]
+            top=max([y for y in range(1,H) if q.d.get((x,y,z),'air')!='air'] or [0])
+            for y in range(1,min(H,max(top+3,9))): q.d.setdefault((x,y,z),'air')
+    doors=[p for p,v in q.d.items() if '_door[' in v and 'lower' in v]; ent=[j for j in q.jig if j[5] in('entrance','street')][0]
+    seen=q.reach((ent[0],1,0)); need=[(j[0],j[1]+1,j[2]) for j in q.jig if j[5] not in('entrance','street')]+[(x,y,z) for x,y,z,_ in q.ents]
+    bad=[p for p in need+getattr(q,'fronts',[])+[j[:3] for j in q.jig if j[5]=='street'] if p not in seen]
     beds=[p for p,v in q.d.items() if '_bed[' in v and 'foot' in v]; bad+=[p for p in beds if not any((p[0]+a,p[1],p[2]+c) in seen or (p[0]+a,p[1]+1,p[2]+c) in seen for a in(-1,0,1) for c in(-1,0,1))]
     q.connect(); pal=[]; ix={}; blocks=[]
     def state(s):
@@ -248,8 +292,8 @@ def out(b,name,q):
     J={(j[0],j[1],j[2]):j for j in q.jig}; loot={(x,y,z):k for x,y,z,k in q.m}
     for (x,y,z),v in sorted(q.d.items(),key=lambda e:(e[0][1],e[0][2],e[0][0])):
         if (x,y,z) in J:
-            _,_,_,o,pool,k=J[(x,y,z)]; en=k=='entrance'; fin='structure_void' if en else v.split('[')[0]
-            blocks.append({'pos':[x,y,z],'state':state(f'jigsaw[orientation={o}]'),'nbt':{'id':'minecraft:jigsaw','joint':'aligned' if en else 'rollable','final_state':'minecraft:'+fin,'name':'minecraft:building_entrance' if en else 'minecraft:bottom','pool':'minecraft:empty' if en else pool,'target':'minecraft:building_entrance' if en else 'minecraft:bottom'}}); continue
+            _,_,_,o,pool,k=J[(x,y,z)]; en=k in('entrance','street'); fin='structure_void' if en else v.split('[')[0]; nm_='minecraft:street' if k=='street' else 'minecraft:building_entrance' if en else 'minecraft:bottom'
+            blocks.append({'pos':[x,y,z],'state':state(f'jigsaw[orientation={o}]'),'nbt':{'id':'minecraft:jigsaw','joint':'aligned' if en else 'rollable','final_state':'minecraft:'+fin,'name':nm_,'pool':'minecraft:empty' if k=='entrance' else pool,'target':nm_}}); continue
         e={'pos':[x,y,z],'state':state(v)}
         if (x,y,z) in loot: e['nbt']={'id':'minecraft:chest','LootTable':loot[(x,y,z)]}
         blocks.append(e)
@@ -257,11 +301,15 @@ def out(b,name,q):
     p=M+f'mutations/structure/village/{b}/{name}.nbt'; os.makedirs(os.path.dirname(p),exist_ok=True)
     open(p,'wb').write(nbt.write({'size':[W,H,D],'entities':ents,'blocks':blocks,'palette':pal,'DataVersion':5023}))
     print(b,name,(W,H,D),len(blocks),'UNREACHED' if bad else 'ok',bad); return W,H,D
-KINDS=[('house_a',14,lambda b,s:house(b,s,0)),('house_b',14,lambda b,s:house(b,s,1)),('town_hall',5,hall),('windmill',5,mill),('clinic',5,clinic),('market_square',6,market),('watchtower',6,tower)]
+KINDS=[('house_a',30,lambda b,s:house(b,s,0)),('house_b',30,lambda b,s:house(b,s,1)),('town_hall',5,hall),('windmill',5,mill),('clinic',5,clinic),('market_square',6,market),('watchtower',6,tower)]
 def main():
     for b,st in S.items():
         o=json.loads(subprocess.run(['git','-C','/home/claude/mutations-mod','show',f'origin/mc-sources:data/minecraft/worldgen/template_pool/village/{b}/houses.json'],capture_output=True).stdout)
         for n,w,f in KINDS:
             out(b,n,f(b,st)); o['elements'].append({'element':{'element_type':'minecraft:single_pool_element','location':f'mutations:village/{b}/{n}','processors':{'processors':[]},'projection':'rigid'},'weight':w})
+        out(b,'town_center',center(b,st))
+        c=json.loads(subprocess.run(['git','-C','/home/claude/mutations-mod','show',f'origin/mc-sources:data/minecraft/worldgen/template_pool/village/{b}/town_centers.json'],capture_output=True).stdout)
+        c['elements']=[e for e in c['elements'] if 'zombie' in e['element'].get('location','')]+[{'element':{'element_type':'minecraft:single_pool_element','location':f'mutations:village/{b}/town_center','processors':{'processors':[]},'projection':'rigid'},'weight':150}]
+        print(b,'zombie weight',sum(e['weight'] for e in c['elements'])-150); json.dump(c,open(M+f'minecraft/worldgen/template_pool/village/{b}/town_centers.json','w'),indent=1) if os.makedirs(M+f'minecraft/worldgen/template_pool/village/{b}',exist_ok=True) is None else 0
         p=M+f'minecraft/worldgen/template_pool/village/{b}/houses.json'; os.makedirs(os.path.dirname(p),exist_ok=True); json.dump(o,open(p,'w'),indent=1)
 if __name__=='__main__': main()

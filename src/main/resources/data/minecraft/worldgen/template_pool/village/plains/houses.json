@@ -353,7 +353,7 @@
     },
     "projection": "rigid"
    },
-   "weight": 14
+   "weight": 30
   },
   {
    "element": {
@@ -364,7 +364,7 @@
     },
     "projection": "rigid"
    },
-   "weight": 14
+   "weight": 30
   },
   {
    "element": {
