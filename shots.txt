@@ -1,0 +1,9 @@
+gamerule advance_time false
+time set 5000
+weather clear
+gamemode spectator Dev
+key F1
+goto crashed_transport
+wait 5
+cam 16 12 -20 0 0 0
+shot p_transport
