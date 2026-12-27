@@ -76,6 +76,11 @@ public final class VillageWalls {
         return level.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
     }
 
+    /** Is this spot under water? Gates and towers don't stand in lakes. */
+    private static boolean wet(ServerLevel level, int x, int z) {
+        return level.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState()) < ground(level, x, z);
+    }
+
     private static void ring(ServerLevel level, LevelChunk chunk, StructureStart start, Style s, int x0, int z0, int x1, int z1) {
         ChunkPos cp = chunk.getPos();
         if (cp.getMaxBlockX() < x0 - 3 || cp.getMinBlockX() > x1 + 3 || cp.getMaxBlockZ() < z0 - 3 || cp.getMinBlockZ() > z1 + 3) return;
@@ -83,10 +88,12 @@ public final class VillageWalls {
         for (int x = cp.getMinBlockX(); x <= cp.getMaxBlockX(); x++) for (int z = cp.getMinBlockZ(); z <= cp.getMaxBlockZ(); z++) {
             boolean ew = x == x0 || x == x1, ns = z == z0 || z == z1;
             int cx = Math.abs(x - x0) <= 2 ? x0 : Math.abs(x - x1) <= 2 ? x1 : Integer.MIN_VALUE, cz = Math.abs(z - z0) <= 2 ? z0 : Math.abs(z - z1) <= 2 ? z1 : Integer.MIN_VALUE;
-            if (cx != Integer.MIN_VALUE && cz != Integer.MIN_VALUE) { tower(level, s, x, z, cx, cz, (x0 + x1) / 2, (z0 + z1) / 2); continue; }
+            if (cx != Integer.MIN_VALUE && cz != Integer.MIN_VALUE && !wet(level, cx, cz)) { tower(level, s, x, z, cx, cz, (x0 + x1) / 2, (z0 + z1) / 2); continue; }
             boolean onX = ew && z > z0 && z < z1, onZ = ns && x > x0 && x < x1;
             // gate houses are three blocks deep
             boolean gateX = (Math.abs(x - x0) <= 1 || Math.abs(x - x1) <= 1) && Math.abs(z - gz) <= 4, gateZ = (Math.abs(z - z0) <= 1 || Math.abs(z - z1) <= 1) && Math.abs(x - gx) <= 4;
+            if (gateX && wet(level, Math.abs(x - x0) <= 1 ? x0 : x1, gz)) gateX = false;
+            if (gateZ && wet(level, gx, Math.abs(z - z0) <= 1 ? z0 : z1)) gateZ = false;
             if (gateX) { gate(level, s, x, z, Math.abs(x - x0) <= 1 ? x0 : x1, gz, z - gz, Math.min(Math.abs(x - x0), Math.abs(x - x1))); continue; }
             if (gateZ) { gate(level, s, x, z, gx, Math.abs(z - z0) <= 1 ? z0 : z1, x - gx, Math.min(Math.abs(z - z0), Math.abs(z - z1))); continue; }
             if (!onX && !onZ) continue;

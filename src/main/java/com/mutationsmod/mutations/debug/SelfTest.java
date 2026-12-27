@@ -383,7 +383,7 @@ public final class SelfTest {
         }
     }
     private static void unbox(int r, int h) { box(r, h, Blocks.AIR.defaultBlockState(), Blocks.AIR.defaultBlockState()); }
-    private static void sand(boolean on) { for (BlockPos b : BlockPos.betweenClosed(o.offset(-12, -1, -12), o.offset(12, -1, 12))) level.setBlock(b, (on ? Blocks.SAND : Blocks.STONE).defaultBlockState(), 2 | 16); }
+    private static void sand(boolean on) { for (BlockPos b : BlockPos.betweenClosed(o.offset(-12, -1, -12), o.offset(12, -1, 12))) level.setBlock(b, (on ? Blocks.COARSE_DIRT : Blocks.STONE).defaultBlockState(), 2 | 16); }
     private static void kill(List<? extends Mob> l) { for (Mob m : new ArrayList<>(l)) m.hurtServer(level, level.damageSources().genericKill(), 99999f); }
     private static void touch(BlockPos at) { level.getBlockState(at).useWithoutItem(level, p, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false)); }
 
@@ -625,6 +625,7 @@ public final class SelfTest {
         try {
             if (!acted) {
                 if (!p.isAlive()) { level.getServer().getPlayerList().remove(p); p = login("SelfTestA", true); }
+                if (!q.isAlive()) { level.getServer().getPlayerList().remove(q); q = login("SelfTestB", false); }
                 reset(c.m);
                 c.act.run();
                 acted = true;

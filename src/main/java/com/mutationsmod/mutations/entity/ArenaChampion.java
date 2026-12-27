@@ -49,7 +49,7 @@ public class ArenaChampion extends PrisonBoss {
         }
         if (land == 12) {
             Vec3 d = spot.subtract(position());
-            setDeltaMovement(d.x / 13, 0.62, d.z / 13);
+            setDeltaMovement(d.x / 7.5, 0.6, d.z / 7.5);          // air drag eats a good part of it
             needsSync = true;
         }
         if (land > 0) return;
