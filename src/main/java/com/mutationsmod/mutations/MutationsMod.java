@@ -46,6 +46,7 @@ public class MutationsMod {
         game.addListener(com.mutationsmod.mutations.ability.extra.ExtraPowers::onServerStopping);
         game.addListener(com.mutationsmod.mutations.ability.extra.ChronoPower::onLoad);
         game.addListener(com.mutationsmod.mutations.ability.extra.LandlordPower::onFinalizeSpawn);
+        game.addListener(com.mutationsmod.mutations.world.VillageWalls::onChunkLoad);
         game.addListener(com.mutationsmod.mutations.ability.extra.LoreKeeperPower::onUseItem);
         game.addListener(com.mutationsmod.mutations.ability.extra.TransformerPower::onUseItem);
         game.addListener(com.mutationsmod.mutations.ability.extra.TransformerPower::onBreakSpeed);

@@ -130,6 +130,7 @@ public final class AbilityHandler {
         com.mutationsmod.mutations.debug.NewMutationTest.tick(level);
         com.mutationsmod.mutations.debug.SelfTest.tick(level);
         com.mutationsmod.mutations.world.Challenges.tick(level);
+        com.mutationsmod.mutations.world.VillageWalls.tick(level);
         Siren.tickLevel(level);
         com.mutationsmod.mutations.ability.extra.ExtraPowers.tickLevel(level);
     }

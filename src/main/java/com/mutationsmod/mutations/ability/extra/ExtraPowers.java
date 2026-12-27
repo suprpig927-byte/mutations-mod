@@ -194,6 +194,7 @@ public final class ExtraPowers {
         Minions.clear();
         Zones.clear();
         com.mutationsmod.mutations.world.Challenges.clear();
+        com.mutationsmod.mutations.world.VillageWalls.clear();
         Marks.clearAll();
         RadiationPower.clear();
         com.mutationsmod.mutations.ability.Powers.restoreAll();

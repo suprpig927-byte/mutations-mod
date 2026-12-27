@@ -186,6 +186,7 @@ def market():
         if nm(b)=='chest': bp.chest(x,y,z,'market','south')
     for x in range(-5,6): bp.set(x,Y+1,14,'air'); bp.set(x,Y+1,13,'air')
     bp.npc(0,Y+1,14,'npc|BLACK_MARKET_DEALER'); bp.fill(6,Y+1,12,6,Y+1,14,'air')
+    bp.chest(-5,Y+1,14,'market','south'); bp.chest(5,Y+1,14,'market','south'); bp.chest(22,Y+1,9,'market','west')
     # the pit: a sunken ring with a bell to ring
     for x in range(-5,6):
         for z in range(-7,4):
