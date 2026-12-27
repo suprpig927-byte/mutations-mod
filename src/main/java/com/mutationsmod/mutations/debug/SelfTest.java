@@ -291,6 +291,13 @@ public final class SelfTest {
                     p.experienceLevel = 30;
                     if (a == ActiveAbility.COMBINE_PAGES) { spell("power", com.mutationsmod.mutations.ability.extra.Spells.Aim.OTHER, z, null); spell("flame", com.mutationsmod.mutations.ability.extra.Spells.Aim.OTHER, z, null); timer("m_sp_power", 1); timer("m_ink", 100); }
                 }
+                if (m == Mutation.CONJURER && a != ActiveAbility.CONJURE) { level(80); com.mutationsmod.mutations.ability.extra.ConjurerPower.choose(p, 1); use(ActiveAbility.CONJURE); }
+                if (m == Mutation.TRANSFORMER) {
+                    genes();
+                    Kit.setMeter(p, "dna_spider", 3);
+                    if (a == ActiveAbility.HYBRID || a == ActiveAbility.QUICK_CHANGE) { use(ActiveAbility.TRANSFORM); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 1); }
+                    if (a == ActiveAbility.QUICK_CHANGE) com.mutationsmod.mutations.ability.extra.TransformerPower.become(p, com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN);
+                }
                 before = use(a) ? 1 : 0;
             }, 12, () -> want(before == 1, "refused to fire"));
             add("Weapon hits: " + m.displayName(), m, () -> {
@@ -393,32 +400,34 @@ public final class SelfTest {
 
     private static com.mutationsmod.mutations.ability.extra.TransformerPower.Form form() { return com.mutationsmod.mutations.ability.extra.TransformerPower.form(ModAttachments.get(p)); }
 
+    /** Runs the first tick, which is when a new Transformer gets the Wolf and full Stability. */
+    private static void genes() { ExtraPowers.of(Mutation.TRANSFORMER).tick(p, ModAttachments.get(p), 1); }
+
     private static void transformerCases() {
         Mutation T = Mutation.TRANSFORMER;
         var FORMS = com.mutationsmod.mutations.ability.extra.TransformerPower.LEARNABLE;
         var WOLF = FORMS.get(0);
-        add("Transformer starts with the Wolf", T, () -> { }, 3, () -> { boolean a = use(ActiveAbility.TRANSFORM); return want(a && form() == WOLF && p.getBbHeight() < 1.3, "form " + form() + " height " + p.getBbHeight()); });
-        add("Transform again returns you to human", T, () -> { }, 3, () -> { use(ActiveAbility.TRANSFORM); use(ActiveAbility.TRANSFORM); return want(form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && p.getBbHeight() > 1.7, "form " + form() + " height " + p.getBbHeight()); });
-        add("Three creepers teach the Creeper form", T, () -> { }, 3, () -> { boolean early = false; for (int i = 0; i < 3; i++) { early |= com.mutationsmod.mutations.ability.extra.TransformerPower.knows(ModAttachments.get(p), FORMS.get(2)); mob(EntityTypes.CREEPER, 0, 3, false).hurtServer(level, hitBy(p), 999f); }
+        add("Transformer starts with the Wolf", T, () -> { genes(); use(ActiveAbility.TRANSFORM); }, 8, () -> { return want( form() == WOLF && p.getBbHeight() < 1.3, "form " + form() + " height " + p.getBbHeight()); });
+        add("Transform again returns you to human", T, () -> genes(), 3, () -> { use(ActiveAbility.TRANSFORM); boolean wolf = form() == WOLF; use(ActiveAbility.TRANSFORM); return want(wolf && form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && p.getBbHeight() > 1.7, "form " + form() + " height " + p.getBbHeight()); });
+        add("Three creepers teach the Creeper form", T, () -> genes(), 3, () -> { boolean early = false; for (int i = 0; i < 3; i++) { early |= com.mutationsmod.mutations.ability.extra.TransformerPower.knows(ModAttachments.get(p), FORMS.get(2)); mob(EntityTypes.CREEPER, 0, 3, false).hurtServer(level, hitBy(p), 999f); }
             return want(!early && com.mutationsmod.mutations.ability.extra.TransformerPower.knows(ModAttachments.get(p), FORMS.get(2)), "early " + early + " dna " + com.mutationsmod.mutations.ability.extra.TransformerPower.dna(ModAttachments.get(p), FORMS.get(2))); });
         for (int i = 0; i < FORMS.size(); i++) {
             int n = i;
             var f = FORMS.get(i);
-            add(f.title + " form: body and power", T, () -> { Kit.setMeter(p, "dna_" + f.id(), 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, n); }, 3, () -> {
+            add(f.title + " form: body and power", T, () -> { genes(); Kit.setMeter(p, "dna_" + f.id(), 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, n); }, 3, () -> {
                 boolean a = use(ActiveAbility.TRANSFORM);
                 z = mob(EntityTypes.IRON_GOLEM, 0, 3, false);
                 p.setYRot(0); p.setXRot(0); p.setYHeadRot(0);
                 boolean b = use(ActiveAbility.FORM_POWER);
                 return want(a && b && form() == f, "changed " + a + " power " + b + " form " + form()); });
         }
-        add("Creeper blast hurts mobs, not you or blocks", T, () -> { Kit.setMeter(p, "dna_creeper", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 2); level.setBlock(o.offset(2, 0, 0), Blocks.STONE.defaultBlockState(), 2); z = mob(EntityTypes.IRON_GOLEM, 0, 3, false); use(ActiveAbility.TRANSFORM); use(ActiveAbility.FORM_POWER); }, 30, () -> { boolean kept = level.getBlockState(o.offset(2, 0, 0)).is(Blocks.STONE); level.setBlock(o.offset(2, 0, 0), Blocks.AIR.defaultBlockState(), 2); return want(lost(z) > 6 && lost(p) == 0 && kept, "mob " + lost(z) + " me " + lost(p) + " block " + kept); });
-        add("Guardian laser goes through armor", T, () -> { Kit.setMeter(p, "dna_guardian", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 4); z = mob(EntityTypes.IRON_GOLEM, 0, 5, false); use(ActiveAbility.TRANSFORM); p.setYRot(0); p.setXRot(-8); use(ActiveAbility.FORM_POWER); }, 30, () -> want(lost(z) > 8, "lost " + lost(z)));
-        add("Phantom form can fly, and loses it after", T, () -> { Kit.setMeter(p, "dna_phantom", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 3); }, 3, () -> { use(ActiveAbility.TRANSFORM); boolean fly = p.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) > 0; float max = p.getMaxHealth(); use(ActiveAbility.TRANSFORM); return want(fly && max == 10 && p.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) <= 0 && p.getMaxHealth() == 20, "fly " + fly + " max " + max); });
-        add("Stability runs out and wears you out", T, () -> { }, 3, () -> { use(ActiveAbility.TRANSFORM); Kit.setMeter(p, "stability", 5); return null; });
-        add("...and you're human again", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); use(ActiveAbility.TRANSFORM); Kit.setMeter(p, "stability", 5); }, 25, () -> { boolean blocked = !use(ActiveAbility.TRANSFORM); return want(form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && blocked && p.hasEffect(MobEffects.SLOWNESS), "form " + form() + " blocked " + blocked); });
-        add("Weapons don't help a form, except the Gene Claw", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); use(ActiveAbility.TRANSFORM); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD)); z = mob(EntityTypes.IRON_GOLEM, 0, 2, false); }, 30, () -> { p.attack(z); return want(lost(z) > 4 && lost(z) < 7, "lost " + lost(z)); });
-        add("Gene Claw adds to a form's hit", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); use(ActiveAbility.TRANSFORM); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModWeapons.GENE_CLAW.get())); z = mob(EntityTypes.IRON_GOLEM, 0, 2, false); }, 30, () -> { p.attack(z); return want(lost(z) > 9, "lost " + lost(z)); });
-        add("Suppression turns you human", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); use(ActiveAbility.TRANSFORM); Suppression.apply(p, 60, false); }, 5, () -> want(form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && p.getBbHeight() > 1.7, "form " + form()));
+        add("Creeper blast hurts mobs, not you or blocks", T, () -> { genes(); Kit.setMeter(p, "dna_creeper", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 2); level.setBlock(o.offset(2, 0, 0), Blocks.STONE.defaultBlockState(), 2); z = mob(EntityTypes.IRON_GOLEM, 0, 3, false); use(ActiveAbility.TRANSFORM); use(ActiveAbility.FORM_POWER); }, 30, () -> { boolean kept = level.getBlockState(o.offset(2, 0, 0)).is(Blocks.STONE); level.setBlock(o.offset(2, 0, 0), Blocks.AIR.defaultBlockState(), 2); return want(lost(z) > 7.5 && lost(p) == 0 && kept && form() == FORMS.get(2), "mob " + lost(z) + " me " + lost(p) + " block " + kept); });
+        add("Guardian laser goes through armor", T, () -> { genes(); Kit.setMeter(p, "dna_guardian", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 4); z = mob(EntityTypes.IRON_GOLEM, 0, 5, false); use(ActiveAbility.TRANSFORM); p.setYRot(0); p.setXRot(-8); use(ActiveAbility.FORM_POWER); }, 30, () -> want(lost(z) > 8 && form() == FORMS.get(4), "lost " + lost(z) + " form " + form()));
+        add("Phantom form can fly, and loses it after", T, () -> { genes(); Kit.setMeter(p, "dna_phantom", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 3); }, 3, () -> { use(ActiveAbility.TRANSFORM); boolean fly = p.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) > 0; float max = p.getMaxHealth(); use(ActiveAbility.TRANSFORM); return want(fly && max == 10 && p.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) <= 0 && p.getMaxHealth() == 20, "fly " + fly + " max " + max); });
+        add("Stability runs out and wears you out", T, () -> { genes(); use(ActiveAbility.TRANSFORM); Kit.setMeter(p, "stability", 5); }, 25, () -> { boolean blocked = !use(ActiveAbility.TRANSFORM); return want(form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && blocked && p.hasEffect(MobEffects.SLOWNESS), "form " + form() + " blocked " + blocked); });
+        add("Weapons don't help a form, except the Gene Claw", T, () -> { genes(); use(ActiveAbility.TRANSFORM); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD)); z = mob(EntityTypes.IRON_GOLEM, 0, 2, false); }, 30, () -> { p.attack(z); return want(lost(z) > 4 && lost(z) < 7, "lost " + lost(z)); });
+        add("Gene Claw adds to a form's hit", T, () -> { genes(); use(ActiveAbility.TRANSFORM); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModWeapons.GENE_CLAW.get())); z = mob(EntityTypes.IRON_GOLEM, 0, 2, false); }, 30, () -> { p.attack(z); return want(lost(z) > 9, "lost " + lost(z)); });
+        add("Suppression turns you human", T, () -> { genes(); use(ActiveAbility.TRANSFORM); Suppression.apply(p, 60, false); }, 5, () -> want(form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && p.getBbHeight() > 1.7, "form " + form()));
         add("Hybrid uses two powers", T, () -> { give(p, T, Secondary.HYBRID); ExtraPowers.tick(p, ModAttachments.get(p)); Kit.setMeter(p, "dna_iron_golem", 3); use(ActiveAbility.TRANSFORM); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 5); }, 3, () -> { boolean a = use(ActiveAbility.HYBRID); z = mob(EntityTypes.IRON_GOLEM, 0, 2.5, false); p.setYRot(0); p.setXRot(0); use(ActiveAbility.FORM_POWER); return want(a && lost(z) > 6, "used " + a + " lost " + lost(z)); });
         add("Apex Chimera flies, hits hard and ends", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); ExtraPowers.ultimate(p, ModAttachments.get(p), T); }, 5, () -> { boolean up = form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.CHIMERA && p.getMaxHealth() == 40; Powers.clearTimer(p, "apex"); ExtraPowers.tick(p, ModAttachments.get(p)); return want(up && form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN, "up " + up + " after " + form()); });
     }
