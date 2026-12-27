@@ -1,0 +1,12 @@
+RCON> gamerule advance_time false => Game rule advance_time is now set to false
+
+RCON> time set 5000 => Set minecraft:overworld to 5000 tick(s)
+
+RCON> weather clear => Set the weather to clear
+
+RCON> gamemode spectator Dev => Set Dev's game mode to Spectator Mode
+
+LOCATE crashed_transport The nearest mutations:crashed_transport is at [-176, ~, 832] (873 blocks away)
+
+   ORIGIN crashed_transport -168 65 840 2 BULLET
+
