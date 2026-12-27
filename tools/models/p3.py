@@ -3,7 +3,7 @@ from bp import *
 import bp
 TINT={'#ff7a30':'amber','#e8ffd8':'white','#a8ff4a':'green','#ff5a3a':'red','#ff4060':'red','#60c0ff':'teal','#80fff0':'teal','#ffe8a0':'white','#ffd890':'white','#fff0a0':'white','#60c8ff':'teal','#c0f0ff':'white','#ff5a4a':'red','#ffcf5a':'amber','#c0a0ff':'purple','#d070ff':'purple','#60d0ff':'teal','#7ae060':'green','#50e8a0':'green'}
 SIDE2={'dirt_path_top':'dirt_path','farmland_moist':'farmland[moisture=7]','wheat_stage7':'wheat[age=7]','carrots_stage3':'carrots[age=7]','target_side':'target','quartz_block_side':'quartz_block','grass_block_top':'grass_block'}
-SH={'tip':'spruce_fence','bm':'spruce_fence','flag':'red_wool','gt':'lantern','cgbTrue':'iron_bars','cgbFalse':'iron_bars','vn':'vine[south=true]','qfTrue':'iron_bars','qfFalse':'iron_bars','str':'iron_chain','stool':'spruce_slab','pit':'iron_bars','arb':'iron_bars','gz':'iron_bars','whl':'iron_trapdoor[facing=east,open=true]','fl0':'black_wool','fl1':'red_wool','bub':None,'sol':'daylight_detector','soll':'smooth_quartz_slab','pot':'brick_wall','sail':'white_wool','clk':'chiseled_quartz_block','rbe':None,
+SH={'pl0':'lantern[hanging=true]','pl1':'lantern[hanging=true]','pl2':'soul_lantern[hanging=true]','pl3':'lantern[hanging=true]','pl4':'soul_lantern[hanging=true]','tip':'spruce_fence','bm':'spruce_fence','flag':'red_wool','gt':'lantern','cgbTrue':'iron_bars','cgbFalse':'iron_bars','vn':'vine[south=true]','qfTrue':'iron_bars','qfFalse':'iron_bars','str':'iron_chain','stool':'spruce_slab','pit':'iron_bars','arb':'iron_bars','gz':'iron_bars','whl':'iron_trapdoor[facing=east,open=true]','fl0':'black_wool','fl1':'red_wool','bub':None,'sol':'daylight_detector','soll':'smooth_quartz_slab','pot':'brick_wall','sail':'white_wool','clk':'chiseled_quartz_block','rbe':None,
  'jar0':'mutations:glowcap_gold','jar1':'mutations:glowcap_pink','jar2':'mutations:glowcap_teal','bt0':'red_stained_glass','bt1':'lime_stained_glass','bt2':'yellow_stained_glass','bt3':'light_gray_stained_glass','cp#ff7a30':'campfire','cp#60d0ff':'soul_campfire','cp#7ae060':'lantern','cp#d070ff':'amethyst_cluster[facing=up]'}
 _old=_b.conv
 def conv3(b):
@@ -236,6 +236,17 @@ def sunken():
         if ins(*p) and nm(b) in('kelp_plant','sea_pickle','water') and p[1]>=3: d[p]='air'
         elif nm(b)=='kelp_plant' and nm(d.get((x,y+1,z),''))!='kelp_plant': d[p]='kelp[age=25]'
         elif nm(b).endswith('_coral'): d[p]=nm(b)+'[waterlogged=true]' if nm(d.get((x,y-1,z),'')).endswith('_coral_block') else 'water'
+    for p,b in list(d.items()):          # nothing from the seabed inside the dry domes or growing on their roofs
+        x,y,z=p; n=nm(b)
+        if y>=3 and ins(x,y,z) and ('coral' in n or n in('kelp','kelp_plant','sea_pickle')): d[p]='air'
+        elif y>=3 and any(math.hypot(x-a,z-c)<=rr+.6 for a,c,rr,_ in DOMES) and ('coral' in n or n in('kelp','kelp_plant','sea_pickle')): d[p]='water'
+    for i in range(6):                   # real specimen chambers in a ring round the tower
+        a=i*math.pi/3; x,z=round(math.cos(a)*7),3+round(math.sin(a)*7)
+        for u in(-1,0,1):
+            for w in(-1,0,1):
+                for y in range(3,8):
+                    if ins(x+u,y,z+w) and math.hypot(x+u,z+w-3)>3.2: d[(x+u,y,z+w)]='air'
+        bp.chamber(x,3,z,('west','north','north','east','south','south')[i],i in(2,4))
     # tunnels
     for (x0,x1,z,s) in((9,14,3,1),): bp.fill(x0,3,z,x1,4,z,'air'); bp.fill(x0,2,z,x1,2,z,'dark_prismarine')
     bp.fill(3,3,-12,3,4,-6,'air'); bp.fill(3,2,-12,3,2,-6,'dark_prismarine')

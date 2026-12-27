@@ -109,9 +109,11 @@ public final class SelfTest {
     }
 
     private static void reset(Mutation m) {
+        fightOn = 0;
         Powers.restoreAll();
         SpellEvents.clear();
         com.mutationsmod.mutations.ability.extra.Zones.clear();
+        com.mutationsmod.mutations.world.Challenges.clear();
         Marks.clearAll();
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(o).inflate(60), e -> !(e instanceof ServerPlayer))) e.discard();
         for (ServerPlayer sp : new ServerPlayer[]{p, q}) {
@@ -172,6 +174,7 @@ public final class SelfTest {
         havenCases();
         conjurerCases();
         transformerCases();
+        placeCases();
         // --- surviving
         add("Loophole pays off death", Mutation.TAX_MAN, () -> { give(p, Mutation.TAX_MAN, Secondary.LOOPHOLE); hurt(p, level.damageSources().generic(), 500); }, 1,
                 () -> want(p.isAlive() && p.getHealth() == 4f && meter("revenue") == 50, "alive=" + p.isAlive() + " hp=" + p.getHealth() + " revenue=" + meter("revenue")));
@@ -373,6 +376,73 @@ public final class SelfTest {
     private static void level(int n) { ModAttachments.set(p, new MutationData(ModAttachments.get(p).mutations(), true, n, 0, 0, ModAttachments.get(p).cooldowns(), 0, ModAttachments.get(p).secondaries(), java.util.Map.of(), List.of(), 0f)); }
     private static com.mutationsmod.mutations.entity.SpiritBeast spirit(int i) { com.mutationsmod.mutations.ability.extra.ConjurerPower.choose(p, i); use(ActiveAbility.CONJURE); var l = com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p); return l.isEmpty() ? null : l.get(l.size() - 1); }
 
+    private static void box(int r, int h, net.minecraft.world.level.block.state.BlockState edge, net.minecraft.world.level.block.state.BlockState inside) {
+        for (BlockPos b : BlockPos.betweenClosed(o.offset(-r, 0, -r), o.offset(r, h, r))) {
+            boolean e = Math.abs(b.getX() - o.getX()) == r || Math.abs(b.getZ() - o.getZ()) == r;
+            level.setBlock(b, e ? edge : inside, 2 | 16);
+        }
+    }
+    private static void unbox(int r, int h) { box(r, h, Blocks.AIR.defaultBlockState(), Blocks.AIR.defaultBlockState()); }
+    private static void sand(boolean on) { for (BlockPos b : BlockPos.betweenClosed(o.offset(-12, -1, -12), o.offset(12, -1, 12))) level.setBlock(b, (on ? Blocks.SAND : Blocks.STONE).defaultBlockState(), 2 | 16); }
+    private static void kill(List<? extends Mob> l) { for (Mob m : new ArrayList<>(l)) m.hurtServer(level, level.damageSources().genericKill(), 99999f); }
+    private static void touch(BlockPos at) { level.getBlockState(at).useWithoutItem(level, p, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false)); }
+
+    /** The places, enemies and bosses added in v0.24. */
+    private static void placeCases() {
+        Mutation M = Mutation.CRYO;
+        var CH = com.mutationsmod.mutations.world.Challenges.Kind.values();
+        for (String n : List.of("crashed_transport", "hunter_outpost", "quarantined_town", "black_market", "mutant_arena", "sunken_lab", "sky_station", "mutant_temple"))
+            add("Blueprint " + n + " and all its loot load", M, () -> { }, 1, () -> {
+                var b = com.mutationsmod.mutations.world.Blueprint.get(n);
+                for (var m : b.markers) if (m.kind().equals("loot")) {
+                    var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.Identifier.fromNamespaceAndPath("mutations", "chests/" + m.arg()));
+                    if (level.getServer().reloadableRegistries().getLootTable(key) == net.minecraft.world.level.storage.loot.LootTable.EMPTY) return "no loot table " + m.arg();
+                }
+                return want(b.palette.size() > 20 && !b.markers.isEmpty() || n.equals("mutant_arena"), "palette " + b.palette.size()); });
+        for (String v : List.of("plains", "desert", "savanna", "taiga", "snowy")) add("Village buildings load: " + v, M, () -> { }, 1, () -> {
+            for (String n : List.of("house_a", "house_b", "town_hall", "windmill", "clinic", "market_square", "watchtower")) {
+                var t = level.getStructureManager().get(net.minecraft.resources.Identifier.fromNamespaceAndPath("mutations", "village/" + v + "/" + n));
+                if (t.isEmpty() || t.get().getSize().getX() < 9) return "missing " + n;
+            }
+            return null; });
+        add("Hunter bolts switch your powers off", M, () -> { z = mob(com.mutationsmod.mutations.registry.ModContent.MUTANT_HUNTER.get(), 0, 7, false); ((com.mutationsmod.mutations.entity.MutantHunter) z).performRangedAttack(p, 1f); }, 14, () -> want(Suppression.active(ModAttachments.get(p), level) && lost(p) > 0, "lost " + lost(p)));
+        add("Hunter Captain calls for help at half health", M, () -> { z = mob(com.mutationsmod.mutations.registry.ModContent.HUNTER_CAPTAIN.get(), 0, 6, true); z.setHealth(60); }, 10, () -> { int n = level.getEntitiesOfClass(com.mutationsmod.mutations.entity.MutantHunter.class, new AABB(o).inflate(30)).size(); return want(n == 2, "hunters " + n); });
+        add("Hunter Captain's net pins you", M, () -> { z = mob(com.mutationsmod.mutations.registry.ModContent.HUNTER_CAPTAIN.get(), 0, 9, true); ((Mob) z).setTarget(p); }, 175, () -> want(p.hasEffect(MobEffects.SLOWNESS) || lost(p) > 0, "nothing happened"));
+        add("Arena Champion's leap lands and hurts", M, () -> { z = mob(com.mutationsmod.mutations.registry.ModContent.ARENA_CHAMPION.get(), 0, 10, true); z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0); ((Mob) z).setTarget(p); }, 145, () -> want(lost(p) > 2 || !p.isAlive(), "lost " + lost(p)));
+        for (var e : com.mutationsmod.mutations.block.TrialAltarBlock.Element.values()) add(e.title + " Sentinel's fists", M, () -> { z = mob(com.mutationsmod.mutations.registry.ModContent.TEMPLE_SENTINEL.get(), 0, 2, false); ((com.mutationsmod.mutations.entity.TempleSentinel) z).setElement(e); p.setHealth(20); ((Mob) z).doHurtTarget(level, p); }, 2,
+                () -> want(lost(p) > 1 && switch (e) { case FIRE -> p.isOnFire(); case FROST -> p.hasEffect(MobEffects.SLOWNESS); case EARTH -> p.getY() > o.getY() + 0.3; case STORM -> p.hasEffect(MobEffects.WEAKNESS); }, "lost " + lost(p) + " y " + (p.getY() - o.getY())));
+        add("Leviathan hunts swimmers and stays wet", M, () -> { box(13, 7, Blocks.GLASS.defaultBlockState(), Blocks.WATER.defaultBlockState()); p.teleportTo(o.getX() + 0.5, o.getY() + 3, o.getZ() - 5.5); z = mob(com.mutationsmod.mutations.registry.ModContent.LEVIATHAN.get(), 0, 5, true); z.teleportTo(z.getX(), o.getY() + 3, z.getZ()); ((Mob) z).setTarget(p); }, 190,
+                () -> { boolean wet = z.isInWater(); float l = lost(p); unbox(13, 7); return want(wet && l > 3, "wet " + wet + " lost " + l + " at " + z.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(o))); });
+        add("Arena: clear a wave, ring to cash out", M, () -> { sand(true); com.mutationsmod.mutations.world.Challenges.ring(p, o, CH[0], null); com.mutationsmod.mutations.world.Challenges.hurry(); }, 12, () -> {
+            int n = com.mutationsmod.mutations.world.Challenges.mobs().size(); before = n; kill(com.mutationsmod.mutations.world.Challenges.mobs()); return want(n == 4, "mobs " + n); });
+        add("Arena: ten waves, a Champion and the winnings", M, () -> { sand(true); p.setInvulnerable(true); level.setBlock(o.above(30), Blocks.AIR.defaultBlockState(), 2); com.mutationsmod.mutations.world.Challenges.ring(p, o, CH[0], null); fightOn = 60; }, 640, () -> {
+            sand(false); p.setInvulnerable(false); int em = p.getInventory().countItem(Items.EMERALD); return want(com.mutationsmod.mutations.world.Challenges.running() == 0 && em >= 65 && p.getInventory().countItem(com.mutationsmod.mutations.registry.ModContent.MASTERY_TOME.get()) == 3, "running " + com.mutationsmod.mutations.world.Challenges.running() + " cleared " + com.mutationsmod.mutations.world.Challenges.cleared() + " emeralds " + em); });
+        add("Pit: ring early and you keep what you won", M, () -> { sand(true); p.setInvulnerable(true); com.mutationsmod.mutations.world.Challenges.ring(p, o, CH[1], null); fightOn = 2; }, 60, () -> {
+            int c = com.mutationsmod.mutations.world.Challenges.cleared(); fightOn = 0; com.mutationsmod.mutations.world.Challenges.ring(p, o, CH[1], null); sand(false); p.setInvulnerable(false); int em = p.getInventory().countItem(Items.EMERALD); return want(c > 0 && em == c * 3 && com.mutationsmod.mutations.world.Challenges.running() == 0, "cleared " + c + " emeralds " + em); });
+        add("Trial lights its altar", M, () -> { p.setInvulnerable(true); level.setBlock(o.offset(3, 0, 0), com.mutationsmod.mutations.registry.ModContent.TRIAL_ALTAR.get().defaultBlockState(), 2); touch(o.offset(3, 0, 0)); fightOn = 60; }, 120, () -> {
+            p.setInvulnerable(false); var st = level.getBlockState(o.offset(3, 0, 0)); level.setBlock(o.offset(3, 0, 0), Blocks.AIR.defaultBlockState(), 2); return want(st.is(com.mutationsmod.mutations.registry.ModContent.TRIAL_ALTAR.get()) && st.getValue(com.mutationsmod.mutations.block.TrialAltarBlock.LIT), "" + st); });
+        add("The shrine wants all four trials", M, () -> { level.setBlock(o.offset(0, 16, 2), com.mutationsmod.mutations.registry.ModContent.RELIC_ALTAR.get().defaultBlockState(), 2); }, 1, () -> {
+            touch(o.offset(0, 16, 2)); boolean early = p.getInventory().countItem(com.mutationsmod.mutations.registry.ModContent.FIRST_RELIC.get()) > 0;
+            for (int i = 0; i < 4; i++) level.setBlock(o.offset(-12 + i * 8, 0, 9), com.mutationsmod.mutations.registry.ModContent.TRIAL_ALTAR.get().defaultBlockState().setValue(com.mutationsmod.mutations.block.TrialAltarBlock.LIT, true), 2);
+            touch(o.offset(0, 16, 2)); touch(o.offset(0, 16, 2)); int n = p.getInventory().countItem(com.mutationsmod.mutations.registry.ModContent.FIRST_RELIC.get());
+            for (int i = 0; i < 4; i++) level.setBlock(o.offset(-12 + i * 8, 0, 9), Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(o.offset(0, 16, 2), Blocks.AIR.defaultBlockState(), 2); return want(!early && n == 1, "early " + early + " relics " + n); });
+        add("The relic shortens your ultimate's cooldown", M, () -> { level(80); p.getInventory().add(new ItemStack(com.mutationsmod.mutations.registry.ModContent.FIRST_RELIC.get())); }, 1, () -> {
+            com.mutationsmod.mutations.ability.Omega.use(p); long left = ModAttachments.get(p).omegaReady() - level.getGameTime(), full = com.mutationsmod.mutations.ability.Omega.cooldown(ModAttachments.get(p)); return want(Math.abs(left - full * 0.7) < 5, "left " + left + " of " + full); });
+        add("Lifts go up and come back down", M, () -> { level.setBlock(o.offset(0, -1, 0), com.mutationsmod.mutations.registry.ModContent.LIFT.get().defaultBlockState(), 2); level.setBlock(o.offset(0, 40, 0), com.mutationsmod.mutations.registry.ModContent.LIFT.get().defaultBlockState(), 2); }, 1, () -> {
+            touch(o.offset(0, -1, 0)); double up = p.getY(); touch(o.offset(0, 40, 0)); double down = p.getY(); level.setBlock(o.offset(0, -1, 0), Blocks.STONE.defaultBlockState(), 2); level.setBlock(o.offset(0, 40, 0), Blocks.AIR.defaultBlockState(), 2);
+            return want(up == o.getY() + 41 && down == o.getY(), "up " + (up - o.getY()) + " down " + (down - o.getY())); });
+        add("Survivors wait until it's safe, then thank you", M, () -> { p.setData(ModAttachments.HAVEN, com.mutationsmod.mutations.data.HavenData.EMPTY); z = resident(com.mutationsmod.mutations.entity.HavenMutant.Role.SURVIVOR, 0, 2); }, 2, () -> {
+            var bad = mob(com.mutationsmod.mutations.registry.ModContent.FAILED_EXPERIMENT.get(), 0, 9, false); ((Mob) z).interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO); boolean waited = z.isAlive(); bad.discard();
+            ((Mob) z).interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO); return want(waited && z.isRemoved() && com.mutationsmod.mutations.entity.HavenMutant.rescued(p) == 1 && p.getInventory().countItem(Items.EMERALD) == 4, "waited " + waited + " rescued " + com.mutationsmod.mutations.entity.HavenMutant.rescued(p)); });
+        add("Rescuing four people opens better trades", M, () -> { p.setData(ModAttachments.HAVEN, com.mutationsmod.mutations.data.HavenData.EMPTY); z = resident(com.mutationsmod.mutations.entity.HavenMutant.Role.QUARTERMASTER, 0, 2); }, 2, () -> {
+            var hm = (com.mutationsmod.mutations.entity.HavenMutant) z; hm.interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO); int was = hm.getOffers().size(); p.closeContainer(); hm.setTradingPlayer(null);
+            for (int i = 0; i < 4; i++) resident(com.mutationsmod.mutations.entity.HavenMutant.Role.CAPTIVE, 1, 2).interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+            hm.interact(p, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO); int now = hm.getOffers().size(); p.closeContainer(); hm.discard(); p.setData(ModAttachments.HAVEN, com.mutationsmod.mutations.data.HavenData.EMPTY); return want(was == 5 && now == 8, "was " + was + " now " + now); });
+        add("Black Market dealers have something to sell", M, () -> { z = resident(com.mutationsmod.mutations.entity.HavenMutant.Role.BLACK_MARKET_DEALER, 0, 2); }, 2, () -> { int n = ((com.mutationsmod.mutations.entity.HavenMutant) z).getOffers().size(); z.discard(); return want(n >= 3, "offers " + n); });
+    }
+    private static int fightOn;
+
     private static void conjurerCases() {
         Mutation C = Mutation.CONJURER;
         var CP = com.mutationsmod.mutations.ability.extra.ConjurerPower.SPIRITS;
@@ -534,6 +604,10 @@ public final class SelfTest {
         if (p == null || sl != level) return;
         for (ServerPlayer sp : new ServerPlayer[]{p, q}) {
             try { sp.doTick(); } catch (Throwable t) { MutationsMod.LOGGER.error("SELFTEST player tick crashed", t); }
+        }
+        if (fightOn > 0 && acted && com.mutationsmod.mutations.world.Challenges.cleared() < fightOn) {
+            com.mutationsmod.mutations.world.Challenges.hurry();
+            kill(com.mutationsmod.mutations.world.Challenges.mobs());
         }
         pc.outboundMessages().clear();
         qc.outboundMessages().clear();

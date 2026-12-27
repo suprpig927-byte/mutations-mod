@@ -177,7 +177,7 @@ public final class Blueprint {
                 else if (soil[c - 1]) { if (!firm(level.getBlockState(p))) set(level, p, Blocks.DIRT.defaultBlockState()); }
                 else set(level, p, turned[c - 1]);
             }
-            if (top != null) {                                 // stand on something: fill the gap under the building
+            if (top != null && o.getY() < 150) {               // stand on something: fill the gap under the building
                 int y = 0;
                 while (cell(x, y - 1, z) != 0) y--;
                 for (int k = 1; k <= 16 && cell(x, y - k, z) == 0; k++) {

@@ -71,6 +71,14 @@ jobs:
                           r = m.command(f"execute positioned {X+dx} 64 {Z+dz} run mutation origin")
                           if "ORIGIN" in r: break
                       print("  ", r, flush=True); q = re.search(r"ORIGIN (\S+) (-?\d+) (-?\d+) (-?\d+) (\d)", r); base = [int(q[2]), int(q[3]), int(q[4]), int(q[5])]
+                  elif k == "vfind":   # nearest village of this style, seen from above one corner
+                      m.command("tp Dev 0 200 0"); r = m.command("locate structure minecraft:village_" + v); print("LOCATE", v, r, flush=True)
+                      a = re.search(r"\[(-?\d+), ~, (-?\d+)\]", r); X, Z = int(a[1]), int(a[2])
+                      m.command(f"tp Dev {X} 160 {Z}"); time.sleep(20)
+                      m.command(f"tp Dev {X-62} 122 {Z-62} -45 32")
+                  elif k == "vcam":
+                      if v.endswith("2"): m.command(f"tp Dev {X-14} 88 {Z-20} -35 22")
+                      else: m.command(f"tp Dev {X+22} 84 {Z+22} 135 18")
                   elif k == "cam":    # stand at local x y z, look at local x y z
                       x, y, z, a, b, c2 = [float(q) for q in v.split()]
                       (X, Z), (A, C) = world(x, z), world(a, c2); Y, B = base[1] + y, base[1] + b
