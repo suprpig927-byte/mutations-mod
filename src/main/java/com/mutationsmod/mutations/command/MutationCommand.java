@@ -132,6 +132,13 @@ public final class MutationCommand {
                             else src.sendFailure(Component.literal(name(p) + " has no secondaries left to roll"));
                         }))))
 
+                .then(Commands.literal("learn").then(players()
+                        .executes(ctx -> forEach(ctx, (p, src) -> {
+                            for (var f : com.mutationsmod.mutations.ability.extra.TransformerPower.LEARNABLE)
+                                com.mutationsmod.mutations.ability.extra.Kit.setMeter(p, "dna_" + f.id(), com.mutationsmod.mutations.ability.extra.TransformerPower.NEEDED);
+                            src.sendSuccess(() -> Component.literal(name(p) + " learned every Transformer form"), true);
+                        }))))
+
                 .then(Commands.literal("cooldowns").then(Commands.literal("reset").then(players()
                         .executes(ctx -> forEach(ctx, (p, src) -> {
                             ModAttachments.set(p, ModAttachments.get(p).withoutCooldowns());
