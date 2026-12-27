@@ -395,6 +395,7 @@ public final class SelfTest {
         add("Spirits never hurt players", C, () -> { level(80); spirit(5); q.teleportTo(o.getX() + 0.5, o.getY(), o.getZ() + 3.5); }, 5, () -> { var s2 = com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p).get(0); s2.setTarget(q); q.damageCooldownTime = 0; s2.doHurtTarget(level, q); return want(lost(q) == 0 && s2.getTarget() != q, "lost " + lost(q)); });
         add("Spirit Ride carries you, then ends", C, () -> { give(p, C, Secondary.SPIRIT_RIDE); level(80); spirit(1); }, 3, () -> { boolean a = use(ActiveAbility.SPIRIT_RIDE); boolean on = p.getVehicle() != null; Powers.clearTimer(p, "spirit_ride"); ExtraPowers.tick(p, ModAttachments.get(p)); return want(a && on && p.getVehicle() == null, "used " + a + " riding " + on); });
         add("Trade Places swaps you", C, () -> { give(p, C, Secondary.TRADE_PLACES); level(80); spirit(5).teleportTo(o.getX() + 0.5, o.getY(), o.getZ() + 8.5); }, 1, () -> { use(ActiveAbility.TRADE_PLACES); return want(p.getZ() > o.getZ() + 5, "z " + (p.getZ() - o.getZ())); });
+        add("Command aims past a spirit in the way", C, () -> { level(80); spirit(1).teleportTo(o.getX() + 0.5, o.getY(), o.getZ() + 2.5); z = mob(EntityTypes.IRON_GOLEM, 0, 8, false); p.setYRot(0); p.setXRot(0); }, 1, () -> want(use(ActiveAbility.SPIRIT_COMMAND), "refused"));
         add("The Great Wyrm burns enemies", C, () -> { level(80); z = mob(EntityTypes.HUSK, 3, 6, false); ExtraPowers.ultimate(p, ModAttachments.get(p), C); }, 100, () -> want(!z.isAlive() || lost(z) > 5, "lost " + lost(z)));
     }
 

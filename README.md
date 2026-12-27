@@ -1,8 +1,15 @@
-# Mutations — v0.22.0 (NeoForge, Minecraft 26.3)
+# Mutations — v0.23.0 (NeoForge, Minecraft 26.3)
 
 Every player is born with a random, permanent mutation. Use your powers to earn mastery XP,
 level up, spend stat points, and evolve secondary mutations.
 See **DESIGN.md** for every mutation, ability and secondary.
+
+## New in v0.23.0: the Conjurer and the Transformer
+
+- **Conjurer:** spirit creatures fight for you. Six to earn, two out at once, and a dragon for an ultimate.
+- **Transformer:** defeat creatures to learn their DNA, then turn into them. Eight forms, and one that's all of them together.
+
+Each has 8 secondaries, a weapon, a Catalyst, a Gene Lab and its own look.
 
 ## New in v0.22.0: the big rebuild
 
@@ -16,11 +23,11 @@ See **DESIGN.md** for every mutation, ability and secondary.
 
 ## What's in this version
 
-- **All 33 base mutations:** Regenerator, Kinetic Mind, Stormcaller, Phaser, Cryo, Blinker,
+- **All 35 base mutations:** Regenerator, Kinetic Mind, Stormcaller, Phaser, Cryo, Blinker,
   Colossus, Siren, Absorber, Chameleon, Pyro, Host, Bullet, Fierce Wings, and (new in v0.19) Shadow, Radiation,
   Luminary, Magnetar, Venom, Verdant, Earthshaper, Beastcaller, Chrono, Swarm, Graviton, Tidecaller, Crystalline,
-  Elastic, Soulbinder, Micro, Tax Man and Landlord, and (new in v0.21) Lore Keeper.
-- **264 secondary mutations** (8 per base). At mastery levels **10, 25 and 50** you're offered
+  Elastic, Soulbinder, Micro, Tax Man and Landlord, Lore Keeper, and (new in v0.23) Conjurer and Transformer.
+- **280 secondary mutations** (8 per base). At mastery levels **10, 25 and 50** you're offered
   3 random ones from your base's list and pick one.
 - **Stats:** Strength, Vitality, Agility, Endurance, Luck, Mutation. +3 points per mastery level,
   no caps. **Respec** refunds everything for 30 Minecraft XP levels.
@@ -63,6 +70,7 @@ Other controls:
 | `/mutation secondary remove <players> <secondary>` | Remove a secondary mutation |
 | `/mutation secondary clear <players>` | Remove all secondaries |
 | `/mutation roll <players>` | Offer a secondary roll right now (ignores level) |
+| `/mutation learn <players>` | Teach every Transformer form |
 | `/mutation cooldowns reset <players>` | Make every ability (and the Omega ultimate) ready now |
 | `/mutation ultimate <players>` | Fire their Omega ultimate now (ignores level and cooldown) |
 | `/mutation mastery set <players> <level>` | Set mastery level |
@@ -147,6 +155,8 @@ Each base mutation has a Catalyst, found in the vault of that mutation's Gene La
 | Tax Man | Golden Ledger | Collect twice as much Revenue, and keep half of it when you die |
 | Landlord | Golden Deed | Own up to 6 chunks, and rent is doubled |
 | Lore Keeper | The First Page | Hold 200 Ink, and your spells act one level higher |
+| Conjurer | Spirit Mask | Command Spirits recharges twice as fast |
+| Transformer | Helix Vial | Stability refills twice as fast |
 
 ## Abandoned Gene Labs
 
@@ -282,6 +292,8 @@ Every recipe uses Mutagen Ingots (M), Mutagen Crystals (C), sticks (S) and one t
 | Tax Man | **Gavel of Collections** | Hits sometimes knock gold nuggets out of the target. Right-click: 10 Revenue for a slam that stuns mobs around you (5s cooldown). | Gold Block |
 | Landlord | **Master Key** | Hits deal 50% more on your Property. Right-click: your next hit evicts the mob (5s cooldown). | Tripwire Hook |
 | Lore Keeper | **Spellquill** | Hits give back 5 Ink. Right-click the ground: write your open spell as a rune that goes off when a mob steps on it. | Feather |
+| Conjurer | **Calling Bell** | Hits mark the target for 6 seconds: your spirits go after it and deal 25% more damage to it. | Gold Ingot |
+| Transformer | **Gene Claw** | Keeps working while you're transformed. Hits give back a little Stability. | Bone |
 
 ## Bullet
 
@@ -337,3 +349,37 @@ You start with Protection, Flame and Efficiency, all at level I.
 - **Ink:** spells cost 10 to 40. It refills by 1 a second, and faster from XP. Higher levels are stronger and cost more.
 - Attack spells leave your pets alone, and only hurt players where PvP is on. Ice, water, walls and vanished blocks go back to normal; tunnels, harvests and holes are permanent.
 - Enchantments from other mods work too: casting one lends it to the item you or your target is holding for a minute.
+
+## Conjurer
+
+| Spirit | Mastery level | In a fight | Big move (Command Spirits) |
+|---|---|---|---|
+| Emberfox | 1 | Quick, sets enemies alight | Fire dash (never burns blocks) |
+| Stonehorn | 1 | Tough, draws attacks to itself | Ram charge |
+| Gale Owl | 5 | Flies | Gust, and Slow Falling for you |
+| Mist Serpent | 10 | Slows enemies | Holds an enemy still (bosses are slowed) |
+| Lantern Stag | 20 | Doesn't fight, heals you | Heals 4 hearts and clears bad effects |
+| Thornback Bear | 30 | Heavy hits, hurts attackers | Ground slam |
+
+- Tap **Choose Spirit** for the next one, or **hold** it to see them all. **Conjure** calls your chosen spirit, or sends it home.
+- Two can be out at once. Calling a third sends the oldest home.
+- Spirits never hurt you, other players or pets.
+
+## Transformer
+
+| Form | What it's good at | Form Power |
+|---|---|---|
+| Wolf | Fast, smells enemies nearby | Pounce |
+| Spider | Climbs walls, sees in the dark | Web an enemy |
+| Creeper | Explodes without hurting itself | Blast (doesn't hurt you or blocks) |
+| Phantom | Flies, but has little health | Dive |
+| Guardian | Breathes water, hurts attackers | Laser that ignores armor |
+| Iron Golem | Huge, strong, slow | Hurl an enemy into the air |
+| Blaze | Fireproof, hovers while you hold jump, hurt by water | Three fireballs |
+| Enderman | Long reach, hurt by water | Teleport |
+
+- **Learning:** defeat 3 of a creature. For friendly ones, sneak + right-click with an empty hand instead: it doesn't hurt them.
+- **Stability** lasts about a minute in a form and refills in about 40 seconds as a human.
+- Armor still protects you while transformed, but it's hidden. Weapons and tools don't work, except the **Gene Claw**.
+- **Hybrid:** transform, choose a second form, then use it. Form Power fires both powers for 20 seconds.
+

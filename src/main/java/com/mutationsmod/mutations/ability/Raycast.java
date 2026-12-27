@@ -20,7 +20,7 @@ public final class Raycast {
         return player.level().clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     }
 
-    /** The closest living entity the player is looking at (not blocked by walls), or null. */
+    /** The closest living entity the player is looking at (not blocked by walls), or null. Looks past your own summons if there is anything behind them. */
     public static @Nullable LivingEntity entity(Player player, double range) {
         Vec3 start = player.getEyePosition();
         Vec3 look = player.getLookAngle();
@@ -35,6 +35,7 @@ public final class Raycast {
             Optional<Vec3> hit = e.getBoundingBox().inflate(0.3).clip(start, end);
             if (hit.isPresent()) {
                 double d = start.distanceToSqr(hit.get());
+                if (player.getUUID().equals(com.mutationsmod.mutations.ability.extra.Minions.ownerOf(e))) d += 1.0e6;
                 if (d < bestDist) {
                     bestDist = d;
                     best = e;

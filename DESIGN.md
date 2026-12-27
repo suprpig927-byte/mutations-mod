@@ -613,3 +613,40 @@ Generated from the code: every base mutation, its abilities, and its secondary m
 | [A] Combine Pages | Cast your last two spells at once for the Ink of one. (20s cooldown) |
 | [A] Copy | Hold a plain book to copy a spell you know into it, at level I. (300s cooldown) |
 
+## Conjurer
+- **Upside:** You're bonded to spirit creatures that fight for you, two at a time. More answer as your mastery grows, and they grow stronger with you.
+- **Downside:** Your own hits deal 40% less damage. When a spirit falls you lose 2 hearts, and it can't return for 60 seconds.
+- **[A] Conjure** (5s): Call your chosen spirit. It fights beside you until it falls. Use it again to send that spirit home.
+- **[A] Choose Spirit** (none): Tap for your next spirit (sneak for the last one), or hold to see them all and choose.
+- **[A] Command Spirits** (12s): Your spirits attack what you're looking at and use their big moves. Sneak to call them back to you.
+- **Ω The Great Wyrm** (Omega ultimate): A huge spirit dragon circles above you for 25 seconds, breathing spirit fire on your enemies. Blocks aren't damaged.
+
+| Secondary | Effect |
+|---|---|
+| Third Bond | Three spirits can be out at once. |
+| Shared Strength | You deal normal damage while a spirit is out. |
+| Gentle Parting | A fallen spirit costs you no health and returns in 30 seconds. |
+| Old Friends | Your spirits have 40% more health. |
+| Pack Tactics | Spirits deal 30% more damage to an enemy another spirit is fighting. |
+| Watchful Spirits | While a spirit is out, enemies you can't see within 16 blocks glow. |
+| [A] Spirit Ride | Ride your Stonehorn, Lantern Stag or Thornback Bear for 30 seconds. (60s cooldown) |
+| [A] Trade Places | Swap places with a spirit. (10s cooldown) |
+
+## Transformer
+- **Upside:** Defeat 3 of a creature to learn its DNA, then turn into it: its body, its size and its powers. You start with the Wolf.
+- **Downside:** Being transformed drains your Stability. At zero you snap back, worn out for 10 seconds. You can't use weapons or tools while transformed.
+- **[A] Transform** (2s): Turn into your chosen form, or back to human.
+- **[A] Choose Form** (none): Tap for the next form you know (sneak for the last one), or hold to see them all and choose.
+- **[A] Form Power** (8s): Use the power of the form you're in. As a human: Beast Claw, one heavy swipe.
+- **Ω Apex Chimera** (Omega ultimate): For 20 seconds you're every form at once: you fly, hit hard, and use any form's power again and again.
+
+| Secondary | Effect |
+|---|---|
+| Stable Genes | Stability lasts twice as long. |
+| Fast Learner | Learn a form from 1 defeat instead of 3. |
+| Fresh Skin | Changing form heals you 2 hearts, at most once every 10 seconds. |
+| Leftovers | Keep a trait of your last form for 15 seconds as a human, like climbing or fire resistance. |
+| Soft Landing | Running out of Stability no longer wears you out. |
+| Natural Weapons | Your forms' attacks and powers deal 30% more damage. |
+| [A] Quick Change | Swap straight to your last form with a burst. (15s cooldown) |
+| [A] Hybrid | Form Power also uses a second form's power for 20 seconds. (90s cooldown) |
