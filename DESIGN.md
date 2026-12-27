@@ -650,3 +650,17 @@ Generated from the code: every base mutation, its abilities, and its secondary m
 | Natural Weapons | Your forms' attacks and powers deal 30% more damage. |
 | [A] Quick Change | Swap straight to your last form with a burst. (15s cooldown) |
 | [A] Hybrid | Form Power also uses a second form's power for 20 seconds. (90s cooldown) |
+
+## Places, enemies and bosses (v0.24)
+
+| Enemy | Health | What it does |
+|---|---|---|
+| Mutant Hunter | 28 | Shoots Nullite bolts that switch your powers off for 3 seconds |
+| Hunter Captain (boss) | 170 | Three bolts at once, a net that pins you, and two Hunters at half health |
+| Temple Sentinel | 44 | Fire burns, Frost slows, Earth throws you up, Storm weakens |
+| Arena Champion (boss) | 240 | A red ring shows where it will leap. Leaps more often below half health |
+| Leviathan (boss) | 220 | Circles, charges and bites. Its pulse drags swimmers in. Never leaves the water |
+
+- **Arena winnings** after wave n: emeralds (n(n+1)/2 + n), n Mutagen Crystals, a Mastery Tome from wave 5, 2 Golden Apples from wave 7. Clearing wave 10 adds 2 Mastery Tomes, 2 Netherite Scrap and your mutation's Catalyst if you don't have it.
+- **Pit winnings:** 3 emeralds a wave, and a Director's Keycard for all five.
+- **Rescues:** each one gives 4 emeralds and 2 Mutagen Crystals.

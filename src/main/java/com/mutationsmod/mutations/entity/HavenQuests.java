@@ -78,7 +78,7 @@ public final class HavenQuests {
             case 3 -> { r.add(new ItemStack(ModContent.INHIBITOR_COLLAR.get(), 2)); r.add(new ItemStack(Items.EMERALD, 16)); }
             case 4 -> r.add(new ItemStack(ModContent.MASTERY_TOME.get(), first ? 2 : 1));
             case 5 -> {
-                // The Catalyst for their own mutation, which is otherwise a 1-in-33 lab.
+                // The Catalyst for their own mutation, which is otherwise a 1-in-35 lab.
                 Mutation m = ModAttachments.get(p).mutations().stream().map(Mutation::byId).flatMap(java.util.Optional::stream).findFirst().orElse(null);
                 r.add(m != null ? new ItemStack(Catalysts.BY_MUTATION.get(m).get()) : new ItemStack(ModContent.MASTERY_TOME.get(), 3));
                 r.add(new ItemStack(Items.EMERALD, 24));

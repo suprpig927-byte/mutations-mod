@@ -1,8 +1,18 @@
-# Mutations — v0.23.0 (NeoForge, Minecraft 26.3)
+# Mutations — v0.24.0 (NeoForge, Minecraft 26.3)
 
 Every player is born with a random, permanent mutation. Use your powers to earn mastery XP,
 level up, spend stat points, and evolve secondary mutations.
 See **DESIGN.md** for every mutation, ability and secondary.
+
+## New in v0.24.0: eight new places and better villages
+
+- **Eight new places** to find, from a crashed plane to a station above the clouds. See **Places to find** below.
+- **Four new enemies and two new bosses:** Mutant Hunters and their Captain, Temple Sentinels, the Arena Champion and the Leviathan.
+- **Black Market dealers**, and people to rescue. Save four and the Haven's Quartermaster and Gene-Smith give you better trades.
+- **Every new village has a proper center** (town hall with a clock tower, windmill, clinic, market square, watchtower and two-story houses) and a wall with gates and corner towers, in all five village styles.
+- **The Relic of the First Mutant** makes your Omega ultimate recharge 30% faster.
+- **Lift:** a block that carries you to the next lift straight above or below.
+- New places and villages appear only in parts of the world nobody has explored yet. Structure maps bought before this update may point to the wrong spot.
 
 ## New in v0.23.0: the Conjurer and the Transformer
 
@@ -80,6 +90,7 @@ Other controls:
 | `/mutation statpoints set <players> <amount>` | Set unspent stat points |
 | `/mutation stats set <players> <stat> <amount>` | Set a stat directly |
 | `/mutation stats respec <players>` | Free respec (refund all points) |
+| `/mutation transport` / `outpost` / `town` / `market` / `arena` / `temple` / `sunken_lab` / `sky_station` | Build that place where you stand (add 0 to 3 to choose which way it faces) |
 | `/mutation lab <mutation>` / `crater` / `haven` / `prison` | Build that structure where you stand (add 0 to 3 to choose which way it faces) |
 
 Testing tip: `/mutation set @s cryo`, `/mutation mastery set @s 50`, then open the screen (M) to roll secondaries.
@@ -227,6 +238,24 @@ A rare prison built to hold mutants, with two separate boss fights.
    - **Drops:** the **Heart of Zero** (use it to permanently gain **one extra secondary mutation slot**; works once per player), 3 Mastery Tomes, Nullite and Mutagen.
 
 Chests in the office and the deep cell hold plenty of Nullite, Mastery Tomes, Inhibitor Collars and Containment Suit pieces. Ops can build a prison with `/mutation prison`. Containment Gates can't be broken.
+
+## Places to find
+
+| Place | Where | What to do there |
+|---|---|---|
+| Crashed Transport | Common | Early loot, and a flight log: a map to a Gene Lab |
+| Hunter Outpost | Land | Inhibitor Fields switch your powers off inside the walls. Break all four, press the buttons to open the cages and talk to the mutants inside, and beat the Hunter Captain in the hall |
+| Quarantined Town | Land | Clear out the Failed Experiments, then talk to the four survivors |
+| Black Market | Under an ordinary-looking well | Right-click the metal plate in the well to ride the lift down. Eight dealers, a fighting pit, and a vault that needs a Director's Keycard |
+| Mutant Arena | Land | Ring the gong for ten waves. Ring it again at any time to leave with your winnings. Die, and you get nothing. Wave 10 is the Arena Champion |
+| Temple of the First Mutant | Land | Touch the four altars and beat three waves of Sentinels at each. Then take the relic from the shrine on top |
+| Sunken Lab | Deep ocean | Swim in through the glowing tunnel under the small dome. The Leviathan circles outside |
+| Sky Station | High in the sky, rare | Fly up, or find the small lit pad on the ground below it and ride the lift. The best loot in the mod |
+
+- **The pit** has five waves. Clear them all and you win a Director's Keycard, which opens the vault.
+- After a win the arena and the pit rest for 5 minutes (2 minutes if you left early).
+- Haven Cartographers sell a **Map to Somewhere Strange** that leads to one of these.
+- None of them appear close to a village.
 
 ## Omega Awakening
 

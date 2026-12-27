@@ -71,6 +71,7 @@ public final class MutationCommand {
                         }
                     }
                     for (var start : src.getLevel().structureManager().startsForStructure(cp.x(), cp.z(), st -> st instanceof net.minecraft.world.level.levelgen.structure.structures.JigsawStructure)) {
+                        if (start.getPieces().get(0).getBoundingBox().minY() < 45) continue;          // trial chambers and the like
                         var count = new java.util.TreeMap<String, Integer>();
                         for (var piece : start.getPieces()) if (piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece q) count.merge(q.getElement().toString().replaceAll(".*[:/]([a-z_0-9]+)\\].*", "$1"), 1, Integer::sum);
                         var first = start.getPieces().get(0).getBoundingBox();

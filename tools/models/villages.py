@@ -145,7 +145,7 @@ def mill(b,st):
                 d=math.hypot(x,z)
                 if d<=4.6-i*1.1: q.set(cx+x,14+i,cz+z,(st['roof'] or 'cut_sandstone')+('_planks' if st['roof'] else ''))
     q.fill(cx-1,1,cz-5,cx+1,3,cz-5,'air'); q.door(cx,1,cz-4,'south',wd); q.set(cx,3,cz-5,'lantern[hanging=true]') if False else None
-    for y in range(1,13): q.set(cx+2,y,cz+2,'ladder[facing=west]'); q.set(cx+3,y,cz+2,st['fr'])
+    for y in range(1,13): q.set(cx+1,y,cz+1,'ladder[facing=west]'); q.set(cx+2,y,cz+1,st['fr'])
     for x,z in((-2,0),(2,0),(0,3)): 
         for y in(3,8): q.set(cx+x*1,y,cz+z,q.get(cx+x,y,cz+z))
     q.set(cx-2,1,cz+1,'composter'); q.set(cx-2,1,cz,'hay_block'); q.set(cx-2,2,cz,'hay_block'); q.set(cx-1,1,cz+2,'hay_block'); q.set(cx,5,cz,'lantern[hanging=true]'); q.set(cx,11,cz,'lantern[hanging=true]'); q.set(cx-1,7,cz+2,'barrel[facing=up]')
