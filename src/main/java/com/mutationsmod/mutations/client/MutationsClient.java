@@ -116,10 +116,20 @@ public class MutationsClient {
             e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.FAILED_EXPERIMENT.get(), ctx ->
                     new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "failed_burning", m -> "failed_" + m.power().id(), 0.5f, true));
             e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.HAVEN_MUTANT.get(), ctx ->
-                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "npc_quartermaster", m -> "npc_" + m.role().id(), 0.5f, false));
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "npc_quartermaster", m -> "npc_" + m.role().mesh(m.mutation()), 0.5f, false));
             e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.SPIRIT_BEAST.get(), ctx ->
                     new com.mutationsmod.mutations.client.render.BeastRenderer<>(ctx, "spirit_emberfox", m -> "spirit_" + m.kind().id(),
                             m -> switch (m.kind()) { case GREAT_WYRM -> 1.7f; case THORNBACK_BEAR, STONEHORN -> 1.2f; default -> 1f; }, 0.6f));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.MUTANT_HUNTER.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "npc_mutant_hunter", m -> "npc_mutant_hunter", 0.5f, false));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.HUNTER_CAPTAIN.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "npc_hunter_captain", m -> "npc_hunter_captain", 0.5f, false));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.ARENA_CHAMPION.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "npc_arena_champion", m -> "npc_arena_champion", 0.7f, false));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.TEMPLE_SENTINEL.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "npc_temple_sentinel", m -> "npc_temple_sentinel", 0.5f, false));
+            e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.LEVIATHAN.get(), ctx ->
+                    new com.mutationsmod.mutations.client.render.BeastRenderer<>(ctx, "leviathan", m -> "leviathan", m -> 1.35f, 1.2f));
             e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.WARDEN_DIRECTOR.get(), ctx ->
                     new com.mutationsmod.mutations.client.render.MeshMobRenderer<>(ctx, "warden_director", m -> "warden_director", 0.6f, false));
             e.registerEntityRenderer(com.mutationsmod.mutations.registry.ModContent.SUBJECT_ZERO.get(), ctx ->

@@ -1,9 +1,50 @@
 {
-  "placement": {"type": "minecraft:random_spread", "salt": 71830215, "separation": 10, "spacing": 18},
-  "structures": [
-    {"structure": "mutations:gene_lab", "weight": 10},
-    {"structure": "mutations:meteor_crater", "weight": 4},
-    {"structure": "mutations:mutant_haven", "weight": 4},
-    {"structure": "mutations:containment_prison", "weight": 3}
-  ]
+ "placement": {
+  "type": "minecraft:random_spread",
+  "salt": 71830215,
+  "separation": 9,
+  "spacing": 15
+ },
+ "structures": [
+  {
+   "structure": "mutations:gene_lab",
+   "weight": 10
+  },
+  {
+   "structure": "mutations:crashed_transport",
+   "weight": 7
+  },
+  {
+   "structure": "mutations:hunter_outpost",
+   "weight": 5
+  },
+  {
+   "structure": "mutations:quarantined_town",
+   "weight": 4
+  },
+  {
+   "structure": "mutations:meteor_crater",
+   "weight": 4
+  },
+  {
+   "structure": "mutations:mutant_haven",
+   "weight": 4
+  },
+  {
+   "structure": "mutations:containment_prison",
+   "weight": 3
+  },
+  {
+   "structure": "mutations:black_market",
+   "weight": 3
+  },
+  {
+   "structure": "mutations:mutant_arena",
+   "weight": 3
+  },
+  {
+   "structure": "mutations:mutant_temple",
+   "weight": 3
+  }
+ ]
 }

@@ -107,7 +107,7 @@ public final class Omega {
             return;
         }
         if (!fire(p, d, u)) return;
-        ModAttachments.set(p, ModAttachments.get(p).withOmegaReady(now + cooldown(d)));
+        ModAttachments.set(p, ModAttachments.get(p).withOmegaReady(now + Math.round(cooldown(d) * (p.getInventory().hasAnyMatching(s -> s.is(com.mutationsmod.mutations.registry.ModContent.FIRST_RELIC.get())) ? 0.7 : 1))));
         Powers.setTimer(p, "omega_glow", u.glowTicks());
         Mastery.addXp(p, Mastery.XP_PER_ABILITY_USE * 5);
         Mutation m = d.base();

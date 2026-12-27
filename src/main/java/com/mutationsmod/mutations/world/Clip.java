@@ -29,6 +29,12 @@ public final class Clip {
         return b == null || (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ());
     }
 
+    /** True if nothing within {@code r} blocks of this column is in the chunk being generated. */
+    public static boolean outsideNear(int x, int z, int r) {
+        BoundingBox b = BOX.get();
+        return b != null && (x + r < b.minX() || x - r > b.maxX() || z + r < b.minZ() || z - r > b.maxZ());
+    }
+
     /** A random source that only depends on the seed and a position, so every chunk agrees on it. */
     public static net.minecraft.util.RandomSource at(long seed, int x, int y, int z) {
         long h = seed ^ (x * 3129871L) ^ (z * 116129781L) ^ (y * 42317861L);

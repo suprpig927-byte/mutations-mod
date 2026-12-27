@@ -46,6 +46,13 @@ def chimera():
     m=T.chimera(); part(m,'head',(0,47,-4),lambda x,y,z:y>43.5 and z<-3.6 and abs(x)<11 or (y>58 and abs(x)<11 and z<0)); part(m,'tail0',(0,21,5),lambda x,y,z:z>7.6 and y<23 and x>-3 and not(abs(x)>15 and y>20))
     for s,w,a,l in((1,'wingl','arm0','leg0'),(-1,'wingr','arm1','leg1')): part(m,w,(s*5,44,8),lambda x,y,z,s=s:x*s>4 and z>6.4 and y>42); part(m,a,(s*11,42,-2),lambda x,y,z,s=s:x*s>9 and z<0 and y<46); part(m,l,(s*5.4,20,2),lambda x,y,z,s=s:x*s>2 and y<20.5 and z<5 and x*s<10.5)
     return m
+def levi():
+    import npcs as N
+    m=N.leviathan(); P=[(0,34,-10),(0,37,0),(3,34,9),(8,26,14),(9,16,12),(3,8,8),(-6,5,8),(-14,7,10),(-20,12,8),(-26,18,1)]
+    part(m,'head',(0,35,-10),lambda x,y,z:(z<-11.5 and y>24) or (z<-2 and y>41) or (abs(x)>6 and z<-8 and y>26))
+    for i in range(9):
+        part(m,f'seg{i}',P[i],lambda x,y,z,i=i:min(range(9),key=lambda j:(x-(P[j][0]+P[j+1][0])/2)**2+(y-(P[j][1]+P[j+1][1])/2)**2+(z-(P[j][2]+P[j+1][2])/2)**2)==i)
+    return m
 def beast(name,m):
     piv=dict(X.PIV); vb=dict(X.VB); fl=X.flames; X.flames=lambda *a:None
     for b,v in m.bones.items(): X.PIV[b]=tuple(v[1]); X.VB[b]=b
@@ -78,6 +85,7 @@ def pix():
     tx('spirit_mask',['..g..........g..','..gg........gg..','...g..g..g..g...','...gg.g..g.gg...','....gwwwwwwg....','...wwwwwwwwww...','..wwwwwwwwwwwW..','..wwrwwwwwwrwW..','..wggGwwwwGggW..','..wwgGwwwwGgwW..','..wwwwwWWwwwwW..','...wwwwWWwwwW...','...wwkkkkkkwW...','....wwkwwkwW....','.....wwwwwW.....','......WWWW......'],dict(g='8affc8',w='efe6cd',W='b8a988',G='e8fff4',k='4a3426',r='c84a4a'))
     tx('helix_vial',['.....cccccc.....','.....cCCCCc.....','......cccc......','......l..l......','.....lp..ql.....','....l..pq..l....','....l..qp..l....','...l..q..p..l...','...l.q....p.l...','...lPq....pPl...','...lPPqPPpPPl...','...lPPPqpPPPl...','...lPPPpqPPPl...','...lPPpPPqPPl...','....lllllllll...'[:16],'................'],dict(c='6a4a34',C='9a7050',l='d8e4ee',p='ff5aa8',q='ffd0e6',P='8a2a5c'))
 def main():
+    beast('leviathan',levi())
     for n,f in dict(emberfox=fox,stonehorn=ram,gale_owl=owl,mist_serpent=serpent,lantern_stag=stag,thornback_bear=bear,great_wyrm=wyrm).items(): beast('spirit_'+n,f())
     for n,f in dict(wolf=wolf,spider=spider,creeper=creeper,phantom=phantom,guardian=guardian,iron_golem=golem,blaze=blaze,enderman=ender,chimera=chimera).items(): beast('form_'+n,f())
     

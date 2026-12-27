@@ -255,9 +255,14 @@ public final class Blueprint {
                 level.addFreshEntityWithPassengers(h);
             }
             case "boss" -> {
-                PrisonBoss b = m.arg.equals("zero") ? spawn(level, ModContent.SUBJECT_ZERO.get(), p) : spawn(level, ModContent.WARDEN_DIRECTOR.get(), p);
+                PrisonBoss b = switch (m.arg) {
+                    case "zero" -> spawn(level, ModContent.SUBJECT_ZERO.get(), p);
+                    case "captain" -> spawn(level, ModContent.HUNTER_CAPTAIN.get(), p);
+                    case "leviathan" -> spawn(level, ModContent.LEVIATHAN.get(), p);
+                    default -> spawn(level, ModContent.WARDEN_DIRECTOR.get(), p);
+                };
                 if (b == null) return;
-                b.setHomeTo(p, m.arg.equals("zero") ? 10 : 9);
+                b.setHomeTo(p, m.arg.equals("leviathan") ? 26 : m.arg.equals("zero") ? 10 : 9);
                 level.addFreshEntityWithPassengers(b);
             }
             case "mob" -> {

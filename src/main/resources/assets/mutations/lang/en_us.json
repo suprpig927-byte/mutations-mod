@@ -143,5 +143,21 @@
   "item.mutations.gene_claw": "Gene Claw",
   "item.mutations.spirit_mask": "Spirit Mask",
   "item.mutations.helix_vial": "Helix Vial",
-  "entity.mutations.spirit_beast": "Spirit"
+  "entity.mutations.spirit_beast": "Spirit",
+  "block.mutations.lift": "Lift",
+  "block.mutations.arena_gong": "Arena Gong",
+  "block.mutations.pit_bell": "Pit Bell",
+  "block.mutations.trial_altar": "Trial Altar",
+  "block.mutations.relic_altar": "Relic Altar",
+  "item.mutations.first_relic": "Relic of the First Mutant",
+  "item.mutations.mutant_hunter_spawn_egg": "Mutant Hunter Spawn Egg",
+  "entity.mutations.mutant_hunter": "Mutant Hunter",
+  "item.mutations.hunter_captain_spawn_egg": "Hunter Captain Spawn Egg",
+  "entity.mutations.hunter_captain": "Hunter Captain",
+  "item.mutations.arena_champion_spawn_egg": "Arena Champion Spawn Egg",
+  "entity.mutations.arena_champion": "Arena Champion",
+  "item.mutations.temple_sentinel_spawn_egg": "Temple Sentinel Spawn Egg",
+  "entity.mutations.temple_sentinel": "Temple Sentinel",
+  "item.mutations.leviathan_spawn_egg": "Leviathan Spawn Egg",
+  "entity.mutations.leviathan": "Leviathan"
 }

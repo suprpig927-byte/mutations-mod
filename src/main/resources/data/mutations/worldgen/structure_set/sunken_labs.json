@@ -1,0 +1,14 @@
+{
+ "placement": {
+  "type": "minecraft:random_spread",
+  "salt": 50117733,
+  "separation": 14,
+  "spacing": 34
+ },
+ "structures": [
+  {
+   "structure": "mutations:sunken_lab",
+   "weight": 1
+  }
+ ]
+}

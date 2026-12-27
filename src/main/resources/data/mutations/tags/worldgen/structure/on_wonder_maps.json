@@ -1,0 +1,11 @@
+{
+ "values": [
+  "mutations:hunter_outpost",
+  "mutations:quarantined_town",
+  "mutations:black_market",
+  "mutations:mutant_arena",
+  "mutations:mutant_temple",
+  "mutations:sunken_lab",
+  "mutations:sky_station"
+ ]
+}

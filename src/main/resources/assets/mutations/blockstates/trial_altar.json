@@ -1,0 +1,28 @@
+{
+ "variants": {
+  "element=fire,lit=false": {
+   "model": "mutations:block/trial_altar_fire"
+  },
+  "element=fire,lit=true": {
+   "model": "mutations:block/trial_altar_fire_lit"
+  },
+  "element=frost,lit=false": {
+   "model": "mutations:block/trial_altar_frost"
+  },
+  "element=frost,lit=true": {
+   "model": "mutations:block/trial_altar_frost_lit"
+  },
+  "element=earth,lit=false": {
+   "model": "mutations:block/trial_altar_earth"
+  },
+  "element=earth,lit=true": {
+   "model": "mutations:block/trial_altar_earth_lit"
+  },
+  "element=storm,lit=false": {
+   "model": "mutations:block/trial_altar_storm"
+  },
+  "element=storm,lit=true": {
+   "model": "mutations:block/trial_altar_storm_lit"
+  }
+ }
+}

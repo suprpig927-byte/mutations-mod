@@ -42,7 +42,7 @@ public final class MutationCommand {
 
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
-        dispatcher.register(Commands.literal("mutation")
+        dispatcher.register(places(Commands.literal("mutation"))
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 
                 .then(Commands.literal("crater").executes(ctx -> place(ctx.getSource(), "crater", null, -1, "A meteor strikes!"))
@@ -403,12 +403,26 @@ public final class MutationCommand {
     }
 
     /** Builds one of our structures on the ground here. */
+    /** /mutation transport, outpost, town, market, arena, sunken_lab, sky_station and temple. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> places(com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> root) {
+        String[][] all = {{"transport", "crashed_transport", "A cargo plane comes down."}, {"outpost", "hunter_outpost", "The hunters set up camp."},
+                {"town", "quarantined_town", "The quarantine fences go up."}, {"market", "black_market", "Psst. Try the well."}, {"arena", "mutant_arena", "The crowd takes its seats."},
+                {"sunken_lab", "sunken_lab", "Something stirs on the seafloor."}, {"sky_station", "sky_station", "A shadow passes overhead."}, {"temple", "mutant_temple", "The jungle remembers."}};
+        for (String[] a : all) root.then(Commands.literal(a[0]).executes(ctx -> place(ctx.getSource(), a[1], null, -1, a[2]))
+                .then(Commands.argument("turn", IntegerArgumentType.integer(0, 3)).executes(ctx -> place(ctx.getSource(), a[1], null, IntegerArgumentType.getInteger(ctx, "turn"), a[2]))));
+        return root;
+    }
+
     private static int place(CommandSourceStack src, String blueprint, Mutation theme, int turn, String said) {
         var level = src.getLevel();
         var rnd = level.getRandom();
         var pos = net.minecraft.core.BlockPos.containing(src.getPosition());
         int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) - 1;
-        com.mutationsmod.mutations.world.Blueprint.get(blueprint).place(level, pos.atY(y), turn < 0 ? rnd.nextInt(4) : turn,
+        if (blueprint.equals("sunken_lab")) y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ()) - 1;
+        if (blueprint.equals("sky_station")) y = com.mutationsmod.mutations.world.ModStructures.SKY_Y;
+        int way = turn < 0 ? rnd.nextInt(4) : turn;
+        if (blueprint.equals("sky_station")) com.mutationsmod.mutations.world.ModStructures.skyPad(level, pos.atY(y), way);
+        com.mutationsmod.mutations.world.Blueprint.get(blueprint).place(level, pos.atY(y), way,
                 theme != null ? theme : Mutation.values()[rnd.nextInt(Mutation.values().length)], rnd.nextLong());
         src.sendSuccess(() -> Component.literal(said), true);
         return 1;

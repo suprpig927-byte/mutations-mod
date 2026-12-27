@@ -1,0 +1,425 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 3,
+    "max": 4
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 2,
+       "max": 5
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:emerald",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 6,
+       "max": 14
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:gold_block",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:mutagen_ingot",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 2,
+       "max": 4
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:netherite_scrap",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "mutations:troll_heart",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:focus_prism",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:storm_rod",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:kinetic_soles",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:frost_core",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:ender_lens",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:titan_gauntlet",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:resonance_crystal",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:capacitor_cell",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:prism_cloak",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:ember_heart",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:symbiote_jar",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:heat_sink",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:gale_feather",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:void_lantern",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:lead_lined_core",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:sunstone",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:lodestone_heart",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:venom_gland",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:heartseed",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:geode_heart",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:alpha_fang",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:broken_pocketwatch",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:queens_jelly",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:neutron_core",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:tide_pearl",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:flawless_gem",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:rubber_core",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:phylactery",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:size_crystal",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:golden_ledger",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:first_page",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:spirit_mask",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:helix_vial",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:golden_deed",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "mutations:bloodthorn_blade",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:orbit_chakram",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:thunderhead_maul",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:blur_daggers",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:glacier_halberd",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:rift_knife",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:earthbreaker",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:capacitor_blade",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:shade_fang",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:ember_scythe",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:symbiote_whip",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:gunblade",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:talon_glaive",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:duskblade",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:isotope_cleaver",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:dawn_saber",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:lodestone_flail",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:viper_kukri",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:thornbranch_staff",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:packleaders_spear",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:hourglass_blade",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:stinger_rapier",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:event_horizon",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:coral_trident",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:geode_blade",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:recoil_hammer",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:reapers_sickle",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:scale_hammer",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:gavel_of_collections",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:master_key",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:spellquill",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:calling_bell",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mutations:gene_claw",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 33
+    }
+   ]
+  }
+ ]
+}

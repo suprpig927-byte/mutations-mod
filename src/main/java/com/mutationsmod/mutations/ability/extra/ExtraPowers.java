@@ -193,6 +193,7 @@ public final class ExtraPowers {
         ChronoPower.thawAll();
         Minions.clear();
         Zones.clear();
+        com.mutationsmod.mutations.world.Challenges.clear();
         Marks.clearAll();
         RadiationPower.clear();
         com.mutationsmod.mutations.ability.Powers.restoreAll();

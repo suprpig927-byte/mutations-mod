@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "full=true": {
+   "model": "mutations:block/relic_altar"
+  },
+  "full=false": {
+   "model": "mutations:block/relic_altar_empty"
+  }
+ }
+}

@@ -53,9 +53,17 @@ import org.jspecify.annotations.Nullable;
 /** A mutant living in the hidden Haven. Trades depend on their role; Keepers guard one mutation's Catalyst. */
 public class HavenMutant extends AbstractVillager {
     public enum Role {
-        QUARTERMASTER, ARCHIVIST, KEEPER, CARTOGRAPHER, COOK, ELDER, GENE_SMITH, HEALER, BEAST_HANDLER, HAVEN_GUARD, TRAINER, MUTANT_KIDS;
+        QUARTERMASTER, ARCHIVIST, KEEPER, CARTOGRAPHER, COOK, ELDER, GENE_SMITH, HEALER, BEAST_HANDLER, HAVEN_GUARD, TRAINER, MUTANT_KIDS, BLACK_MARKET_DEALER, CAPTIVE, SURVIVOR;
         public static Role byId(int i) { return values()[Math.floorMod(i, values().length)]; }
         public String id() { return name().toLowerCase(); }
+        /** The model to draw them with. Captives and survivors come in several looks. */
+        public String mesh(Mutation m) {
+            return switch (this) {
+                case CAPTIVE -> new String[]{"keeper", "beast_handler", "trainer"}[m.ordinal() % 3];
+                case SURVIVOR -> new String[]{"cook", "archivist", "healer", "cartographer"}[m.ordinal() % 4];
+                default -> id();
+            };
+        }
         public String title() {
             return switch (this) {
                 case QUARTERMASTER -> "Haven Quartermaster";
@@ -69,6 +77,9 @@ public class HavenMutant extends AbstractVillager {
                 case HAVEN_GUARD -> "Haven Guard";
                 case TRAINER -> "Haven Trainer";
                 case MUTANT_KIDS -> "Mutant Kid";
+                case BLACK_MARKET_DEALER -> "Black Market Dealer";
+                case CAPTIVE -> "Caged Mutant";
+                case SURVIVOR -> "Survivor";
                 default -> "Keeper";
             };
         }
@@ -78,6 +89,7 @@ public class HavenMutant extends AbstractVillager {
     private static final EntityDataAccessor<Integer> MUTATION = SynchedEntityData.defineId(HavenMutant.class, EntityDataSerializers.INT);
     private static final TagKey<Structure> LAB_MAPS = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath("mutations", "on_lab_maps"));
     private static final TagKey<Structure> PRISON_MAPS = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath("mutations", "on_prison_maps"));
+    private static final TagKey<Structure> WONDER_MAPS = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath("mutations", "on_wonder_maps"));
     private static final TagKey<Structure> CRATER_MAPS = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath("mutations", "on_crater_maps"));
 
     public HavenMutant(EntityType<? extends AbstractVillager> type, Level level) {
@@ -144,6 +156,7 @@ public class HavenMutant extends AbstractVillager {
         if (this.isAlive() && !this.isTrading()) {
             if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND && talk(sp)) return InteractionResult.SUCCESS_SERVER;
             if (!this.level().isClientSide()) {
+                if (player instanceof ServerPlayer sp) friendTrades(sp);
                 if (this.getOffers().isEmpty()) return InteractionResult.CONSUME;
                 this.setTradingPlayer(player);
                 this.openTradingScreen(player, this.getDisplayName(), 1);
@@ -165,6 +178,14 @@ public class HavenMutant extends AbstractVillager {
         var d = p.getData(com.mutationsmod.mutations.ModAttachments.HAVEN);
         switch (role()) {
             case ELDER -> { HavenQuests.talk(p); return true; }
+            case CAPTIVE -> { return rescue(p, level, "You broke the cage? For me? I won't forget this. Find us in the Haven."); }
+            case SURVIVOR -> {
+                if (!level.getEntitiesOfClass(FailedExperiment.class, getBoundingBox().inflate(20, 8, 20), e -> e.isAlive()).isEmpty()) {
+                    say(p, "Not while those things are out there. Clear them out first, please!");
+                    return true;
+                }
+                return rescue(p, level, "It's quiet. It's really quiet! I'll head for the Haven. Thank you.");
+            }
             case HAVEN_GUARD -> { say(p, GUARD_LINES[random.nextInt(GUARD_LINES.length)]); return true; }
             case MUTANT_KIDS -> {
                 say(p, KID_LINES[random.nextInt(KID_LINES.length)]);
@@ -211,6 +232,49 @@ public class HavenMutant extends AbstractVillager {
     }
 
     public static final int TRAINING_COST = 12;
+    /** Rescue this many people and the Haven's Quartermaster and Gene-Smith open their back room to you. */
+    public static final int FRIEND = 4;
+
+    public static int rescued(ServerPlayer p) {
+        return p.getData(com.mutationsmod.mutations.ModAttachments.HAVEN).times().getOrDefault("rescued", 0L).intValue();
+    }
+
+    private boolean rescue(ServerPlayer p, ServerLevel level, String line) {
+        say(p, line);
+        int n = rescued(p) + 1;
+        p.setData(com.mutationsmod.mutations.ModAttachments.HAVEN, p.getData(com.mutationsmod.mutations.ModAttachments.HAVEN).used("rescued", n));
+        p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, 4), net.minecraft.util.Prediction.SERVER_ONLY);
+        p.getInventory().placeItemBackInInventory(new ItemStack(ModContent.MUTAGEN_CRYSTAL.get(), 2), net.minecraft.util.Prediction.SERVER_ONLY);
+        p.giveExperiencePoints(20);
+        p.sendSystemMessage(Component.literal(n == FRIEND ? "The Haven has heard about you. The Quartermaster and the Gene-Smith have better trades for you now."
+                : "Rescued: " + n + (n < FRIEND ? " of " + FRIEND + " for better trades in the Haven" : "")).withStyle(ChatFormatting.GREEN));
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL, getX(), getY() + 1, getZ(), 40, 0.4, 0.8, 0.4, 0.3);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDERMAN_TELEPORT, net.minecraft.sounds.SoundSource.NEUTRAL, 0.7f, 1.4f);
+        discard();
+        return true;
+    }
+
+    private @Nullable MerchantOffers friends;
+
+    /** Adds the back-room trades for someone who has earned them, and hides them from everyone else. */
+    private void friendTrades(ServerPlayer p) {
+        if (role() != Role.QUARTERMASTER && role() != Role.GENE_SMITH) return;
+        MerchantOffers all = getOffers();
+        if (friends == null) {
+            friends = new MerchantOffers();
+            if (role() == Role.QUARTERMASTER) {
+                friends.add(sell(new ItemStack(ModContent.NULLITE_SHARD.get(), 2), em(12), null, 6));
+                friends.add(sell(new ItemStack(ModContent.MASTERY_TOME.get()), em(20), null, 3));
+                friends.add(sell(new ItemStack(ModContent.LIFT_ITEM.get(), 2), em(16), null, 4));
+            } else {
+                friends.add(sell(new ItemStack(ModContent.CONTAINMENT_CHESTPLATE.get()), em(26), null, 2));
+                friends.add(sell(new ItemStack(ModContent.CONTAINMENT_LEGGINGS.get()), em(24), null, 2));
+                friends.add(sell(new ItemStack(Catalysts.BY_MUTATION.get(mutation()).get()), em(48), crystals(16), 1));
+            }
+        }
+        all.removeAll(friends);
+        if (rescued(p) >= FRIEND) all.addAll(friends);
+    }
 
     private void say(ServerPlayer p, String line) {
         p.sendSystemMessage(Component.literal(getDisplayName().getString() + ": ").withStyle(ChatFormatting.AQUA).append(Component.literal(line).withStyle(ChatFormatting.WHITE)));
@@ -247,6 +311,7 @@ public class HavenMutant extends AbstractVillager {
                 map(level, o, LAB_MAPS, "Gene Lab Map", 20);
                 map(level, o, CRATER_MAPS, "Meteor Crater Map", 28);
                 map(level, o, PRISON_MAPS, "Containment Prison Map", 36);
+                map(level, o, WONDER_MAPS, "Map to Somewhere Strange", 30);
                 o.add(sell(new ItemStack(Items.EMERALD), new ItemCost(Items.PAPER, 20), null, 16));
             }
             case COOK -> {
@@ -279,6 +344,29 @@ public class HavenMutant extends AbstractVillager {
                 o.add(sell(new ItemStack(Items.NAME_TAG), em(10), null, 4));
                 o.add(sell(new ItemStack(Items.LEAD, 2), em(3), null, 8));
                 o.add(sell(new ItemStack(Items.EMERALD), new ItemCost(Items.BEEF, 10), null, 16));
+            }
+            case BLACK_MARKET_DEALER -> {
+                o.add(sell(new ItemStack(Catalysts.BY_MUTATION.get(mutation()).get()), em(48), crystals(20), 1));
+                switch (mutation().ordinal() % 4) {
+                    case 0 -> {
+                        for (var w : com.mutationsmod.mutations.registry.ModWeapons.ALL)
+                            if (com.mutationsmod.mutations.registry.ModWeapons.owner(w.get()) == mutation()) { o.add(sell(new ItemStack(w.get()), em(32), crystals(8), 1)); break; }
+                        o.add(sell(net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.SPLASH_POTION, net.minecraft.world.item.alchemy.Potions.STRONG_HARMING), em(5), null, 8));
+                    }
+                    case 1 -> {
+                        o.add(sell(new ItemStack(ModContent.DIRECTORS_KEYCARD.get()), em(64), crystals(24), 1));
+                        o.add(sell(new ItemStack(ModContent.INHIBITOR_COLLAR.get()), em(14), null, 4));
+                    }
+                    case 2 -> {
+                        o.add(sell(new ItemStack(Items.TOTEM_OF_UNDYING), em(56), new ItemCost(Items.GOLD_BLOCK, 2), 1));
+                        o.add(sell(new ItemStack(Items.ENDER_PEARL, 4), em(8), null, 6));
+                    }
+                    default -> {
+                        o.add(sell(new ItemStack(ModContent.MASTERY_TOME.get()), em(28), null, 3));
+                        o.add(sell(new ItemStack(Items.NETHERITE_SCRAP), em(40), crystals(6), 2));
+                    }
+                }
+                o.add(sell(new ItemStack(Items.EMERALD), crystals(2), null, 24));
             }
             default -> { }
         }
@@ -325,7 +413,9 @@ public class HavenMutant extends AbstractVillager {
 
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
+        boolean open = friends != null && getOffers().removeAll(friends);         // back-room trades belong to a player, not the shop
         super.addAdditionalSaveData(output);
+        if (open) getOffers().addAll(friends);
         output.putInt("Role", role().ordinal());
         output.putInt("Mutation", mutation().ordinal());
     }

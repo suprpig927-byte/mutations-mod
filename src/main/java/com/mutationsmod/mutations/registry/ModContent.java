@@ -63,6 +63,21 @@ public final class ModContent {
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<com.mutationsmod.mutations.entity.SpiritBeast>>
             SPIRIT_BEAST = ENTITIES.registerEntityType("spirit_beast", com.mutationsmod.mutations.entity.SpiritBeast::new,
             net.minecraft.world.entity.MobCategory.MISC, b -> b.sized(1f, 1.3f).clientTrackingRange(10).updateInterval(2).noLootTable());
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<com.mutationsmod.mutations.entity.MutantHunter>>
+            MUTANT_HUNTER = ENTITIES.registerEntityType("mutant_hunter", com.mutationsmod.mutations.entity.MutantHunter::new,
+            net.minecraft.world.entity.MobCategory.MONSTER, b -> b.sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10));
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<com.mutationsmod.mutations.entity.HunterCaptain>>
+            HUNTER_CAPTAIN = ENTITIES.registerEntityType("hunter_captain", com.mutationsmod.mutations.entity.HunterCaptain::new,
+            net.minecraft.world.entity.MobCategory.MONSTER, b -> b.sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10));
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<com.mutationsmod.mutations.entity.ArenaChampion>>
+            ARENA_CHAMPION = ENTITIES.registerEntityType("arena_champion", com.mutationsmod.mutations.entity.ArenaChampion::new,
+            net.minecraft.world.entity.MobCategory.MONSTER, b -> b.sized(0.7f, 2.0f).eyeHeight(1.7f).clientTrackingRange(10).fireImmune());
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<com.mutationsmod.mutations.entity.TempleSentinel>>
+            TEMPLE_SENTINEL = ENTITIES.registerEntityType("temple_sentinel", com.mutationsmod.mutations.entity.TempleSentinel::new,
+            net.minecraft.world.entity.MobCategory.MONSTER, b -> b.sized(0.8f, 2.2f).eyeHeight(1.9f).clientTrackingRange(10).fireImmune());
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<com.mutationsmod.mutations.entity.Leviathan>>
+            LEVIATHAN = ENTITIES.registerEntityType("leviathan", com.mutationsmod.mutations.entity.Leviathan::new,
+            net.minecraft.world.entity.MobCategory.MONSTER, b -> b.sized(2.4f, 2.6f).eyeHeight(1.7f).clientTrackingRange(10));
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MutationsMod.MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MutationsMod.MODID);
 
@@ -104,6 +119,20 @@ public final class ModContent {
             p -> new AmethystClusterBlock(7f, 3f, p),
             p -> p.mapColor(MapColor.COLOR_GREEN).forceSolidOn().noOcclusion().sound(SoundType.AMETHYST_CLUSTER)
                     .strength(2.5f).requiresCorrectToolForDrops().lightLevel(s -> 9).pushReaction(PushReaction.POPPED));
+
+    // ---- things you use in our structures ----
+    public static final DeferredBlock<com.mutationsmod.mutations.block.LiftBlock> LIFT = BLOCKS.registerBlock("lift", com.mutationsmod.mutations.block.LiftBlock::new,
+            p -> p.mapColor(MapColor.METAL).strength(3f, 6f).requiresCorrectToolForDrops().sound(SoundType.METAL).lightLevel(s -> 8));
+    public static final DeferredBlock<com.mutationsmod.mutations.block.ChallengeBlock> ARENA_GONG = BLOCKS.registerBlock("arena_gong",
+            p -> new com.mutationsmod.mutations.block.ChallengeBlock(com.mutationsmod.mutations.world.Challenges.Kind.ARENA, p),
+            p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().sound(SoundType.COPPER).lightLevel(s -> 10).noOcclusion());
+    public static final DeferredBlock<com.mutationsmod.mutations.block.ChallengeBlock> PIT_BELL = BLOCKS.registerBlock("pit_bell",
+            p -> new com.mutationsmod.mutations.block.ChallengeBlock(com.mutationsmod.mutations.world.Challenges.Kind.PIT, p),
+            p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().sound(SoundType.COPPER).lightLevel(s -> 8).noOcclusion());
+    public static final DeferredBlock<com.mutationsmod.mutations.block.TrialAltarBlock> TRIAL_ALTAR = BLOCKS.registerBlock("trial_altar", com.mutationsmod.mutations.block.TrialAltarBlock::new,
+            p -> p.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().sound(SoundType.STONE).lightLevel(s -> s.getValue(com.mutationsmod.mutations.block.TrialAltarBlock.LIT) ? 15 : 5).noOcclusion());
+    public static final DeferredBlock<com.mutationsmod.mutations.block.RelicAltarBlock> RELIC_ALTAR = BLOCKS.registerBlock("relic_altar", com.mutationsmod.mutations.block.RelicAltarBlock::new,
+            p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().sound(SoundType.METAL).lightLevel(s -> s.getValue(com.mutationsmod.mutations.block.RelicAltarBlock.FULL) ? 14 : 3).noOcclusion());
 
     // ---- decoration found in our structures ----
     private static DeferredBlock<Block> glow(String name, MapColor color) {
@@ -194,6 +223,25 @@ public final class ModContent {
     public static final DeferredItem<Item> SIZE_CRYSTAL = ITEMS.registerSimpleItem("size_crystal", p -> catalyst(p, "Micro", "Instant size shifts, and being big costs no extra hunger"));
     public static final DeferredItem<Item> GOLDEN_LEDGER = ITEMS.registerSimpleItem("golden_ledger", p -> catalyst(p, "Tax Man", "Collect twice as much Revenue, and keep half of it when you die"));
     public static final DeferredItem<Item> FIRST_PAGE = ITEMS.registerSimpleItem("first_page", p -> catalyst(p, "Lore Keeper", "Hold 200 Ink, and your spells act one level higher"));
+    public static final DeferredItem<Item> FIRST_RELIC = ITEMS.registerSimpleItem("first_relic", p -> p.stacksTo(1).rarity(Rarity.EPIC).fireResistant()
+            .component(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+                    net.minecraft.network.chat.Component.literal("Your Omega ultimate recharges 30% faster").withStyle(net.minecraft.ChatFormatting.GRAY),
+                    net.minecraft.network.chat.Component.literal("Works anywhere in your inventory").withStyle(net.minecraft.ChatFormatting.DARK_GRAY)))));
+    public static final DeferredItem<Item> MUTANT_HUNTER_SPAWN_EGG = ITEMS.registerItem("mutant_hunter_spawn_egg",
+            net.minecraft.world.item.SpawnEggItem::new, p -> p.spawnEgg(MUTANT_HUNTER.get()));
+    public static final DeferredItem<Item> HUNTER_CAPTAIN_SPAWN_EGG = ITEMS.registerItem("hunter_captain_spawn_egg",
+            net.minecraft.world.item.SpawnEggItem::new, p -> p.spawnEgg(HUNTER_CAPTAIN.get()));
+    public static final DeferredItem<Item> ARENA_CHAMPION_SPAWN_EGG = ITEMS.registerItem("arena_champion_spawn_egg",
+            net.minecraft.world.item.SpawnEggItem::new, p -> p.spawnEgg(ARENA_CHAMPION.get()));
+    public static final DeferredItem<Item> TEMPLE_SENTINEL_SPAWN_EGG = ITEMS.registerItem("temple_sentinel_spawn_egg",
+            net.minecraft.world.item.SpawnEggItem::new, p -> p.spawnEgg(TEMPLE_SENTINEL.get()));
+    public static final DeferredItem<Item> LEVIATHAN_SPAWN_EGG = ITEMS.registerItem("leviathan_spawn_egg",
+            net.minecraft.world.item.SpawnEggItem::new, p -> p.spawnEgg(LEVIATHAN.get()));
+    public static final DeferredItem<BlockItem> LIFT_ITEM = ITEMS.registerSimpleBlockItem("lift", LIFT);
+    public static final DeferredItem<BlockItem> ARENA_GONG_ITEM = ITEMS.registerSimpleBlockItem("arena_gong", ARENA_GONG);
+    public static final DeferredItem<BlockItem> PIT_BELL_ITEM = ITEMS.registerSimpleBlockItem("pit_bell", PIT_BELL);
+    public static final DeferredItem<BlockItem> TRIAL_ALTAR_ITEM = ITEMS.registerSimpleBlockItem("trial_altar", TRIAL_ALTAR);
+    public static final DeferredItem<BlockItem> RELIC_ALTAR_ITEM = ITEMS.registerSimpleBlockItem("relic_altar", RELIC_ALTAR);
     public static final DeferredItem<Item> SPIRIT_MASK = ITEMS.registerSimpleItem("spirit_mask", p -> catalyst(p, "Conjurer", "Command Spirits recharges twice as fast"));
     public static final DeferredItem<Item> HELIX_VIAL = ITEMS.registerSimpleItem("helix_vial", p -> catalyst(p, "Transformer", "Stability refills twice as fast"));
     public static final DeferredItem<Item> GOLDEN_DEED = ITEMS.registerSimpleItem("golden_deed", p -> catalyst(p, "Landlord", "Own up to 6 chunks, and rent is doubled"));
@@ -354,6 +402,17 @@ public final class ModContent {
                 out.accept(GOLDEN_DEED.get());
                 out.accept(FIRST_PAGE.get());
                 out.accept(SPIRIT_MASK.get());
+                out.accept(FIRST_RELIC.get());
+                out.accept(MUTANT_HUNTER_SPAWN_EGG.get());
+                out.accept(HUNTER_CAPTAIN_SPAWN_EGG.get());
+                out.accept(ARENA_CHAMPION_SPAWN_EGG.get());
+                out.accept(TEMPLE_SENTINEL_SPAWN_EGG.get());
+                out.accept(LEVIATHAN_SPAWN_EGG.get());
+                out.accept(LIFT_ITEM.get());
+                out.accept(ARENA_GONG_ITEM.get());
+                out.accept(PIT_BELL_ITEM.get());
+                out.accept(TRIAL_ALTAR_ITEM.get());
+                out.accept(RELIC_ALTAR_ITEM.get());
                 out.accept(HELIX_VIAL.get());
                 out.accept(HAWK_FEATHER.get());
             }).build());
@@ -377,6 +436,11 @@ public final class ModContent {
                 e.put(HAVEN_MUTANT.get(), com.mutationsmod.mutations.entity.HavenMutant.createAttributes().build()));
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> {
             e.put(WARDEN_DIRECTOR.get(), com.mutationsmod.mutations.entity.WardenDirector.createAttributes().build());
+            e.put(MUTANT_HUNTER.get(), com.mutationsmod.mutations.entity.MutantHunter.createAttributes().build());
+            e.put(HUNTER_CAPTAIN.get(), com.mutationsmod.mutations.entity.HunterCaptain.createAttributes().build());
+            e.put(ARENA_CHAMPION.get(), com.mutationsmod.mutations.entity.ArenaChampion.createAttributes().build());
+            e.put(TEMPLE_SENTINEL.get(), com.mutationsmod.mutations.entity.TempleSentinel.createAttributes().build());
+            e.put(LEVIATHAN.get(), com.mutationsmod.mutations.entity.Leviathan.createAttributes().build());
             e.put(SUBJECT_ZERO.get(), com.mutationsmod.mutations.entity.SubjectZero.createAttributes().build());
         });
         ModWeapons.init();

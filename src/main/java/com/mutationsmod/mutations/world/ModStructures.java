@@ -71,7 +71,7 @@ public final class ModStructures {
         }
 
         /** The height of the ground here, or MIN_VALUE if it's under water or too steep. */
-        private int land(GenerationContext ctx, BoundingBox b) {
+        protected int land(GenerationContext ctx, BoundingBox b) {
             var gen = ctx.chunkGenerator();
             int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE, sum = 0;
             for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
@@ -114,6 +114,75 @@ public final class ModStructures {
         public Prison(StructureSettings s) { super(s, "prison", 14, true); }
         @Override StructurePieceType pieceType() { return PRISON_PIECE.get(); }
         @Override public StructureType<?> type() { return PRISON.get(); }
+    }
+
+    /** Every structure since v0.24: its settings are in its JSON file (which blueprint, how flat, and where it stands). */
+    public static class Placed extends Built {
+        public enum Where implements net.minecraft.util.StringRepresentable {
+            GROUND, OCEAN, SKY;
+            static final com.mojang.serialization.Codec<Where> CODEC = net.minecraft.util.StringRepresentable.fromEnum(Where::values);
+            @Override public String getSerializedName() { return name().toLowerCase(); }
+        }
+        public static final MapCodec<Placed> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(i -> i.group(
+                settingsCodec(i),
+                com.mojang.serialization.Codec.STRING.fieldOf("blueprint").forGetter(s -> s.name),
+                com.mojang.serialization.Codec.INT.fieldOf("max_slope").forGetter(s -> s.slope),
+                com.mojang.serialization.Codec.BOOL.fieldOf("level").forGetter(s -> s.smooth),
+                Where.CODEC.optionalFieldOf("where", Where.GROUND).forGetter(s -> s.where)).apply(i, Placed::new));
+        private final String name;
+        private final int slope;
+        private final boolean smooth;
+        private final Where where;
+
+        public Placed(StructureSettings s, String blueprint, int maxSlope, boolean level, Where where) {
+            super(s, blueprint, maxSlope, level);
+            this.name = blueprint;
+            this.slope = maxSlope;
+            this.smooth = level;
+            this.where = where;
+        }
+
+        @Override
+        protected int land(GenerationContext ctx, BoundingBox b) {
+            if (where == Where.GROUND) return super.land(ctx, b);
+            var gen = ctx.chunkGenerator();
+            if (where == Where.SKY) return SKY_Y;
+            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE, sum = 0;
+            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+                int x = b.minX() + (b.maxX() - b.minX()) * i / 2, z = b.minZ() + (b.maxZ() - b.minZ()) * j / 2;
+                int floor = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
+                if (floor > gen.getSeaLevel() - 20) return Integer.MIN_VALUE;                 // needs deep water
+                lo = Math.min(lo, floor); hi = Math.max(hi, floor); sum += floor;
+                if (hi - lo > slope) return Integer.MIN_VALUE;
+            }
+            return Math.round(sum / 9f) - 1;
+        }
+
+        @Override StructurePieceType pieceType() { return PLACED_PIECE.get(); }
+        @Override public StructureType<?> type() { return PLACED.get(); }
+    }
+
+    /** Height of the Sky Station's deck. */
+    public static final int SKY_Y = 212;
+
+    /** The other end of the Sky Station's lift: a small lit pad on the ground, straight below the one on the deck. */
+    public static void skyPad(WorldGenLevel world, BlockPos origin, int rot) {
+        int cx = origin.getX() + Blueprint.rotX(0, -10, rot), cz = origin.getZ() + Blueprint.rotZ(0, -10, rot);
+        if (Clip.outsideNear(cx, cz, 2)) return;
+        int y = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, cx, cz);
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            int r = Math.max(Math.abs(dx), Math.abs(dz));
+            BlockPos p = new BlockPos(cx + dx, y, cz + dz);
+            Clip.set(world, p, r == 0 ? com.mutationsmod.mutations.registry.ModContent.LIFT.get().defaultBlockState()
+                    : r == 1 ? com.mutationsmod.mutations.registry.ModContent.TEAL_GLOW_PANEL.get().defaultBlockState()
+                    : net.minecraft.world.level.block.Blocks.QUARTZ_BLOCK.defaultBlockState());
+            for (int k = 1; k <= 4; k++) Clip.set(world, p.above(k), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            for (int k = 1; k <= 3; k++) if (!world.getBlockState(p.below(k)).isSolid()) Clip.set(world, p.below(k), net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ.defaultBlockState());
+            if (Math.abs(dx) == 2 && Math.abs(dz) == 2) {
+                for (int k = 1; k <= 3; k++) Clip.set(world, p.above(k), net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR.defaultBlockState());
+                Clip.set(world, p.above(4), net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState());
+            }
+        }
     }
 
     // ------------------------------------------------------------------ the piece
@@ -169,6 +238,7 @@ public final class ModStructures {
             Clip.begin(chunkBB);
             try {
                 Blueprint.get(blueprint).place(world, origin, rot, Mutation.values()[Math.floorMod(theme, Mutation.values().length)], seed);
+                if (blueprint.equals("sky_station")) skyPad(world, origin, rot);
             } finally {
                 Clip.end();
             }
@@ -209,6 +279,9 @@ public final class ModStructures {
     public static final DeferredHolder<StructurePieceType, StructurePieceType> HAVEN_PIECE = piece("mutant_haven");
     public static final DeferredHolder<StructurePieceType, StructurePieceType> GENE_LAB_PIECE = piece("gene_lab");
     public static final DeferredHolder<StructurePieceType, StructurePieceType> CRATER_PIECE = piece("meteor_crater");
+
+    public static final DeferredHolder<StructureType<?>, StructureType<Placed>> PLACED = type("placed", Placed.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> PLACED_PIECE = piece("placed");
 
     public static void register(IEventBus bus) {
         TYPES.register(bus);
