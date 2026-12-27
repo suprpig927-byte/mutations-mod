@@ -170,6 +170,8 @@ public final class SelfTest {
     private static void cases() {
         loreCases();
         havenCases();
+        conjurerCases();
+        transformerCases();
         // --- surviving
         add("Loophole pays off death", Mutation.TAX_MAN, () -> { give(p, Mutation.TAX_MAN, Secondary.LOOPHOLE); hurt(p, level.damageSources().generic(), 500); }, 1,
                 () -> want(p.isAlive() && p.getHealth() == 4f && meter("revenue") == 50, "alive=" + p.isAlive() + " hp=" + p.getHealth() + " revenue=" + meter("revenue")));
@@ -359,6 +361,66 @@ public final class SelfTest {
             if (r == com.mutationsmod.mutations.entity.HavenMutant.Role.ELDER || r.ordinal() >= com.mutationsmod.mutations.entity.HavenMutant.Role.HAVEN_GUARD.ordinal() || r == com.mutationsmod.mutations.entity.HavenMutant.Role.CARTOGRAPHER) continue;
             add(r.title() + " has things to sell", M, () -> { z = resident(r, 0, 3); }, 2, () -> { int n = ((com.mutationsmod.mutations.entity.HavenMutant) z).getOffers().size(); z.discard(); return want(n >= 2, "offers " + n); });
         }
+    }
+
+    private static void level(int n) { ModAttachments.set(p, new MutationData(ModAttachments.get(p).mutations(), true, n, 0, 0, ModAttachments.get(p).cooldowns(), 0, ModAttachments.get(p).secondaries(), java.util.Map.of(), List.of(), 0f)); }
+    private static com.mutationsmod.mutations.entity.SpiritBeast spirit(int i) { com.mutationsmod.mutations.ability.extra.ConjurerPower.choose(p, i); use(ActiveAbility.CONJURE); var l = com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p); return l.isEmpty() ? null : l.get(l.size() - 1); }
+
+    private static void conjurerCases() {
+        Mutation C = Mutation.CONJURER;
+        var CP = com.mutationsmod.mutations.ability.extra.ConjurerPower.SPIRITS;
+        for (int i = 0; i < CP.size(); i++) {
+            int n = i;
+            var k = CP.get(i);
+            add("Conjure calls the " + k.title, C, () -> { level(80); }, 2, () -> { var s2 = spirit(n); return want(s2 != null && s2.kind() == k && s2.getBbHeight() > 0.9, "got " + (s2 == null ? null : s2.kind())); });
+            if (k == com.mutationsmod.mutations.entity.SpiritBeast.Kind.LANTERN_STAG) continue;
+            add(k.title + " fights on its own", C, () -> { level(80); spirit(n); z = mob(EntityTypes.HUSK, 0, 5, true); z.setHealth(z.getMaxHealth()); }, 160, () -> want(!z.isAlive() || lost(z) > 3, "lost " + lost(z)));
+            add(k.title + "'s big move lands", C, () -> { level(80); spirit(n); z = mob(EntityTypes.IRON_GOLEM, 0, 5, false); }, 3, () -> { var s2 = com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p).get(0); s2.bigMove(level, p, z); return want(lost(z) > 2 || k == com.mutationsmod.mutations.entity.SpiritBeast.Kind.THORNBACK_BEAR, "lost " + lost(z)); });
+        }
+        add("Lantern Stag heals its Conjurer", C, () -> { level(80); spirit(4); p.setHealth(6); }, 90, () -> want(p.getHealth() > 7, "hp " + p.getHealth()));
+        add("Two spirits at most, and a third replaces the oldest", C, () -> { level(80); spirit(0); }, 3, () -> { spirit(1); spirit(5); var l = com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p); return want(l.size() == 2 && l.stream().noneMatch(x -> x.kind() == CP.get(0)), "out " + l.stream().map(x -> x.kind().title).toList()); });
+        add("Third Bond allows three", C, () -> { give(p, C, Secondary.THIRD_BOND); level(80); spirit(0); }, 3, () -> { spirit(1); spirit(5); return want(com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p).size() == 3, "out " + com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p).size()); });
+        add("Spirits stay locked until their level", C, () -> level(9), 2, () -> { com.mutationsmod.mutations.ability.extra.ConjurerPower.choose(p, 5); boolean locked = com.mutationsmod.mutations.ability.extra.ConjurerPower.chosen(ModAttachments.get(p)) != CP.get(5); com.mutationsmod.mutations.ability.extra.ConjurerPower.choose(p, 2); return want(locked && com.mutationsmod.mutations.ability.extra.ConjurerPower.chosen(ModAttachments.get(p)) == CP.get(2), "locked " + locked); });
+        add("Conjure again sends a spirit home", C, () -> { level(5); spirit(0); }, 3, () -> { use(ActiveAbility.CONJURE); return want(com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p).isEmpty(), "still out"); });
+        add("A fallen spirit costs 2 hearts and must recover", C, () -> { level(5); spirit(0); p.setHealth(20); }, 3, () -> { com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p).get(0).hurtServer(level, level.damageSources().genericKill(), 9999f); float hp = p.getHealth(); boolean again = use(ActiveAbility.CONJURE); return want(hp == 16 && !again, "hp " + hp + " again " + again); });
+        add("A fallen spirit can't kill you", C, () -> { level(5); spirit(0); p.setHealth(2); }, 3, () -> { com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p).get(0).hurtServer(level, level.damageSources().genericKill(), 9999f); return want(p.isAlive() && p.getHealth() == 1, "hp " + p.getHealth()); });
+        add("Conjurer's own hits are weaker", C, () -> z = mob(EntityTypes.IRON_GOLEM, 0, 2, false), 25, () -> { p.attack(z); return want(lost(z) > 0.4f && lost(z) < 0.75f, "lost " + lost(z)); });
+        add("Spirits never hurt players", C, () -> { level(80); spirit(5); q.teleportTo(o.getX() + 0.5, o.getY(), o.getZ() + 3.5); }, 5, () -> { var s2 = com.mutationsmod.mutations.ability.extra.ConjurerPower.out(p).get(0); s2.setTarget(q); q.damageCooldownTime = 0; s2.doHurtTarget(level, q); return want(lost(q) == 0 && s2.getTarget() != q, "lost " + lost(q)); });
+        add("Spirit Ride carries you, then ends", C, () -> { give(p, C, Secondary.SPIRIT_RIDE); level(80); spirit(1); }, 3, () -> { boolean a = use(ActiveAbility.SPIRIT_RIDE); boolean on = p.getVehicle() != null; Powers.clearTimer(p, "spirit_ride"); ExtraPowers.tick(p, ModAttachments.get(p)); return want(a && on && p.getVehicle() == null, "used " + a + " riding " + on); });
+        add("Trade Places swaps you", C, () -> { give(p, C, Secondary.TRADE_PLACES); level(80); spirit(5).teleportTo(o.getX() + 0.5, o.getY(), o.getZ() + 8.5); }, 1, () -> { use(ActiveAbility.TRADE_PLACES); return want(p.getZ() > o.getZ() + 5, "z " + (p.getZ() - o.getZ())); });
+        add("The Great Wyrm burns enemies", C, () -> { level(80); z = mob(EntityTypes.HUSK, 3, 6, false); ExtraPowers.ultimate(p, ModAttachments.get(p), C); }, 100, () -> want(!z.isAlive() || lost(z) > 5, "lost " + lost(z)));
+    }
+
+    private static com.mutationsmod.mutations.ability.extra.TransformerPower.Form form() { return com.mutationsmod.mutations.ability.extra.TransformerPower.form(ModAttachments.get(p)); }
+
+    private static void transformerCases() {
+        Mutation T = Mutation.TRANSFORMER;
+        var FORMS = com.mutationsmod.mutations.ability.extra.TransformerPower.LEARNABLE;
+        var WOLF = FORMS.get(0);
+        add("Transformer starts with the Wolf", T, () -> { }, 3, () -> { boolean a = use(ActiveAbility.TRANSFORM); return want(a && form() == WOLF && p.getBbHeight() < 1.3, "form " + form() + " height " + p.getBbHeight()); });
+        add("Transform again returns you to human", T, () -> { }, 3, () -> { use(ActiveAbility.TRANSFORM); use(ActiveAbility.TRANSFORM); return want(form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && p.getBbHeight() > 1.7, "form " + form() + " height " + p.getBbHeight()); });
+        add("Three creepers teach the Creeper form", T, () -> { }, 3, () -> { boolean early = false; for (int i = 0; i < 3; i++) { early |= com.mutationsmod.mutations.ability.extra.TransformerPower.knows(ModAttachments.get(p), FORMS.get(2)); mob(EntityTypes.CREEPER, 0, 3, false).hurtServer(level, hitBy(p), 999f); }
+            return want(!early && com.mutationsmod.mutations.ability.extra.TransformerPower.knows(ModAttachments.get(p), FORMS.get(2)), "early " + early + " dna " + com.mutationsmod.mutations.ability.extra.TransformerPower.dna(ModAttachments.get(p), FORMS.get(2))); });
+        for (int i = 0; i < FORMS.size(); i++) {
+            int n = i;
+            var f = FORMS.get(i);
+            add(f.title + " form: body and power", T, () -> { Kit.setMeter(p, "dna_" + f.id(), 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, n); }, 3, () -> {
+                boolean a = use(ActiveAbility.TRANSFORM);
+                z = mob(EntityTypes.IRON_GOLEM, 0, 3, false);
+                p.setYRot(0); p.setXRot(0); p.setYHeadRot(0);
+                boolean b = use(ActiveAbility.FORM_POWER);
+                return want(a && b && form() == f, "changed " + a + " power " + b + " form " + form()); });
+        }
+        add("Creeper blast hurts mobs, not you or blocks", T, () -> { Kit.setMeter(p, "dna_creeper", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 2); level.setBlock(o.offset(2, 0, 0), Blocks.STONE.defaultBlockState(), 2); z = mob(EntityTypes.IRON_GOLEM, 0, 3, false); use(ActiveAbility.TRANSFORM); use(ActiveAbility.FORM_POWER); }, 30, () -> { boolean kept = level.getBlockState(o.offset(2, 0, 0)).is(Blocks.STONE); level.setBlock(o.offset(2, 0, 0), Blocks.AIR.defaultBlockState(), 2); return want(lost(z) > 6 && lost(p) == 0 && kept, "mob " + lost(z) + " me " + lost(p) + " block " + kept); });
+        add("Guardian laser goes through armor", T, () -> { Kit.setMeter(p, "dna_guardian", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 4); z = mob(EntityTypes.IRON_GOLEM, 0, 5, false); use(ActiveAbility.TRANSFORM); p.setYRot(0); p.setXRot(-8); use(ActiveAbility.FORM_POWER); }, 30, () -> want(lost(z) > 8, "lost " + lost(z)));
+        add("Phantom form can fly, and loses it after", T, () -> { Kit.setMeter(p, "dna_phantom", 3); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 3); }, 3, () -> { use(ActiveAbility.TRANSFORM); boolean fly = p.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) > 0; float max = p.getMaxHealth(); use(ActiveAbility.TRANSFORM); return want(fly && max == 10 && p.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) <= 0 && p.getMaxHealth() == 20, "fly " + fly + " max " + max); });
+        add("Stability runs out and wears you out", T, () -> { }, 3, () -> { use(ActiveAbility.TRANSFORM); Kit.setMeter(p, "stability", 5); return null; });
+        add("...and you're human again", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); use(ActiveAbility.TRANSFORM); Kit.setMeter(p, "stability", 5); }, 25, () -> { boolean blocked = !use(ActiveAbility.TRANSFORM); return want(form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && blocked && p.hasEffect(MobEffects.SLOWNESS), "form " + form() + " blocked " + blocked); });
+        add("Weapons don't help a form, except the Gene Claw", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); use(ActiveAbility.TRANSFORM); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD)); z = mob(EntityTypes.IRON_GOLEM, 0, 2, false); }, 30, () -> { p.attack(z); return want(lost(z) > 4 && lost(z) < 7, "lost " + lost(z)); });
+        add("Gene Claw adds to a form's hit", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); use(ActiveAbility.TRANSFORM); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModWeapons.GENE_CLAW.get())); z = mob(EntityTypes.IRON_GOLEM, 0, 2, false); }, 30, () -> { p.attack(z); return want(lost(z) > 9, "lost " + lost(z)); });
+        add("Suppression turns you human", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); use(ActiveAbility.TRANSFORM); Suppression.apply(p, 60, false); }, 5, () -> want(form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN && p.getBbHeight() > 1.7, "form " + form()));
+        add("Hybrid uses two powers", T, () -> { give(p, T, Secondary.HYBRID); ExtraPowers.tick(p, ModAttachments.get(p)); Kit.setMeter(p, "dna_iron_golem", 3); use(ActiveAbility.TRANSFORM); com.mutationsmod.mutations.ability.extra.TransformerPower.choose(p, 5); }, 3, () -> { boolean a = use(ActiveAbility.HYBRID); z = mob(EntityTypes.IRON_GOLEM, 0, 2.5, false); p.setYRot(0); p.setXRot(0); use(ActiveAbility.FORM_POWER); return want(a && lost(z) > 6, "used " + a + " lost " + lost(z)); });
+        add("Apex Chimera flies, hits hard and ends", T, () -> { ExtraPowers.tick(p, ModAttachments.get(p)); ExtraPowers.ultimate(p, ModAttachments.get(p), T); }, 5, () -> { boolean up = form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.CHIMERA && p.getMaxHealth() == 40; Powers.clearTimer(p, "apex"); ExtraPowers.tick(p, ModAttachments.get(p)); return want(up && form() == com.mutationsmod.mutations.ability.extra.TransformerPower.Form.HUMAN, "up " + up + " after " + form()); });
     }
 
     private static void loreCases() {

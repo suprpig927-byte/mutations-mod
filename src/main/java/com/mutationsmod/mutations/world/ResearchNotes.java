@@ -140,10 +140,10 @@ public final class ResearchNotes {
                     "With the First Page in hand her Ink runs twice as deep and every spell reads one level higher. We've hidden the other pages."};
             case CONJURER -> new String[]{"Subject S: Company", "Dr. Okafor",
                     "S talks to an empty room. This morning the empty room answered, set fire to a lab coat, and lay down at her feet.",
-                    "With the Spirit Mask on, her creatures use their strongest moves twice as often. We keep it in the vault. The fox keeps finding it."},
+                    "With the Spirit Mask on, her creatures use their strongest moves twice as often. We keep it in the vault. The fox keeps finding it."};
             case TRANSFORMER -> new String[]{"Subject W: Who Is It Today", "Dr. Vale",
                     "Three doctors signed W out for a walk. None of them noticed they were walking a wolf.",
-                    "The Helix Vial steadies him: his Stability comes back twice as fast. Without it he runs out in about a minute and sleeps like a baby."},
+                    "The Helix Vial steadies him: his Stability comes back twice as fast. Without it he runs out in about a minute and sleeps like a baby."};
             case LANDLORD -> new String[]{"Subject K: Tenure", "Dr. Beaumont",
                     "K claimed the east wing on his first day. Inside it he is unbeatable; outside it he mopes.",
                     "The Golden Deed doubles his holdings and his rent. He has started charging us."};
