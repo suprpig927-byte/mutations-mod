@@ -1,0 +1,9 @@
+waited 5
+RCON> execute positioned 0 70 0 run locate structure mutations:sky_station => The nearest mutations:sky_station is at [800, ~, 960] (1249 blocks away)
+
+RCON> execute positioned 5000 70 -3000 run locate structure mutations:sky_station => The nearest mutations:sky_station is at [4880, ~, -2768] (261 blocks away)
+
+RCON> execute positioned -7000 70 4000 run locate structure mutations:sky_station => The nearest mutations:sky_station is at [-6416, ~, 4992] (1151 blocks away)
+
+RCON> execute positioned 9000 70 9000 run locate structure mutations:sky_station => The nearest mutations:sky_station is at [5808, ~, 5856] (4480 blocks away)
+
