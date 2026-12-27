@@ -105,6 +105,6 @@ struct('sunken_lab','sunken_lab',14,False,'ocean'); struct('sky_station','sky_st
 W=[('gene_lab',10),('crashed_transport',7),('hunter_outpost',5),('quarantined_town',4),('meteor_crater',4),('mutant_haven',4),('containment_prison',3),('black_market',3),('mutant_arena',3),('mutant_temple',3)]
 jw(D+'worldgen/structure_set/mutant_structures.json',{'placement':{'type':'minecraft:random_spread','salt':71830215,'separation':9,'spacing':13},'structures':[{'structure':m+n,'weight':w} for n,w in W]})
 jw(D+'worldgen/structure_set/sunken_labs.json',{'placement':{'type':'minecraft:random_spread','salt':50117733,'separation':14,'spacing':34},'structures':[{'structure':m+'sunken_lab','weight':1}]})
-jw(D+'worldgen/structure_set/sky_stations.json',{'placement':{'type':'minecraft:random_spread','salt':90332181,'separation':22,'spacing':56},'structures':[{'structure':m+'sky_station','weight':1}]})
+jw(D+'worldgen/structure_set/sky_stations.json',{'placement':{'type':'minecraft:random_spread','salt':90332181,'separation':40,'spacing':120},'structures':[{'structure':m+'sky_station','weight':1}]})
 for n in('mutant_structures','sunken_labs','sky_stations'): f=D+f'worldgen/structure_set/{n}.json'; o=json.load(open(f)); o['placement']['exclusion_zone']={'chunk_count':11,'other_set':'minecraft:villages'}; jw(f,o)
 jw(D+'tags/worldgen/structure/on_wonder_maps.json',{'values':[m+n for n in('hunter_outpost','quarantined_town','black_market','mutant_arena','mutant_temple','sunken_lab','sky_station')]})
